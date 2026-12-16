@@ -218,7 +218,7 @@ tr.sec td{background:color-mix(in srgb,var(--or) 25%,transparent);font-weight:70
 </style>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true"><h3 id="dlgT"></h3><div class="form" id="dlgF"></div><div class="acts"><button id="dlgDel" class="noprint" style="margin-right:auto;color:var(--red)">Hapus</button><button id="dlgX">Batal</button><button class="pri" id="dlgOk">Simpan</button></div></div></div>
 
-<script>window.PR_SSB={"v":1,"fsP0":12,"fsT":43,"cp":{"0":6,"1":8,"2":10,"3":11,"4":12,"6":14,"7":15,"5":17,"8":19,"9":20,"10":21,"11":22,"12":23,"13":25,"14":27},"cpLast":27,"ppFirst":3,"wpP0":19,"wpI0":33,"nProc":8,"nWork":15,"weeks":39,"cats":[["Preparation",[0]],["Civil Work (Ballast)",[1]],["Mounting System Installation",[2,3,4]],["PV Module Installation",[6,7]],["Grounding System Installation",[5]],["Balance of System Installation",[8,9,10,11,12]],["Pre-Com and Commissioning",[13]],["Permit & Documents (NIDI / SLO)",[14]]]};window.PR_REMOTE='1tyYdHhW-17VTb0TQLFlbKF8kxQlp-toSWb6Mbz0OjsY';window.PR_KAS='1TbSMnQ_8msDfHkCL3CCJfgxAnfMRqo9fZnNR9Eo90mY';</script>
+<script>window.PR_SSB={"v": 1, "fsP0": 12, "fsT": 56, "cp": {"0": 6, "1": 8, "2": 10, "3": 11, "4": 12, "5": 13, "6": 15, "7": 16, "8": 18, "9": 19, "10": 21, "11": 22, "12": 23, "13": 25, "14": 26, "15": 28, "16": 29, "17": 31, "18": 32, "19": 34, "20": 35, "21": 36, "22": 37, "23": 38}, "cpLast": 38, "ppFirst": 3, "wpP0": 21, "wpI0": 37, "nProc": 10, "nWork": 24, "weeks": 39, "cats": [["Preparation", [0]], ["Civil Work (Ballast)", [1]], ["Mounting System Installation", [2, 3, 4, 5]], ["PV Module Installation", [6, 7]], ["DC Cable Installation", [8, 9]], ["Balance of System Installation", [10, 11, 12]], ["AC Cable & Communication Installation", [13, 14]], ["Grounding System Installation", [15, 16]], ["Pre-Com and Commissioning", [17, 18]], ["Permit & Documents (NIDI / SLO)", [19, 20, 21, 22, 23]]]};window.PR_REMOTE='1tyYdHhW-17VTb0TQLFlbKF8kxQlp-toSWb6Mbz0OjsY';window.PR_KAS='1TbSMnQ_8msDfHkCL3CCJfgxAnfMRqo9fZnNR9Eo90mY';</script>
 <script>
 {
 const KEY='proyekrapi-solar-v1', NW=52;
@@ -610,7 +610,8 @@ function sheetData(){const I=S.info,out=[],warn=[];const L=I.ssb||window.PR_SSB;
   const PR=[...Array(L.nProc)].map((_,k)=>S.proc[k]||{});const DN=v=>v?'Done':'Not Yet';
   out.push([PP+'!B'+p0+':D'+pe,PR.map(p=>[p.item||'',NV(p.qty),p.unit||''])]);
   out.push([PP+'!F'+p0+':G'+pe,PR.map(p=>[p.brand||'',p.vendor||''])]);
-  out.push([PP+'!H'+p0+':P'+pe,PR.map((p,k)=>{const r=p0+k;return [DN(p.po),`=IF(H${r}="Done",1,0)`,DN(p.dp),`=IF(J${r}="Done",1,0)`,DN(p.rd),`=IF(L${r}="Done",1,0)`,DN(p.os),`=IF(N${r}="Done",1,0)`,SD(p.pa)]})]);
+  [['H','po'],['J','dp'],['L','rd'],['N','os']].forEach(([c,k])=>out.push([PP+'!'+c+p0+':'+c+pe,PR.map(p=>[DN(p[k])])]));
+  out.push([PP+'!P'+p0+':P'+pe,PR.map(p=>[SD(p.pa)])]);
   out.push([PP+'!R'+p0+':R'+pe,PR.map(p=>[p.note||''])]);
   out.push([PP+'!T'+p0+':X'+pe,PR.map(p=>[SD(p.ps),SD(p.po),SD(p.dp),SD(p.rd),SD(p.os)])]);
   out.push([FS+'!H'+f0+':H'+fe,PR.map(p=>[SD(p.ps)])]);out.push([FS+'!J'+f0+':J'+fe,PR.map(p=>[SD(p.pa)])]);
@@ -625,7 +626,12 @@ function sheetData(){const I=S.info,out=[],warn=[];const L=I.ssb||window.PR_SSB;
     out.push([CP+'!Q'+r+':R'+r,[[SD(w.s),SD(w.f)]]]);
     out.push([CP+'!Y'+r+':'+lastW+r,[wk]])}
   if(S.punch.length>CAP.punch)warn.push('punch >'+CAP.punch);
-  out.push(["'Punch List'!B12:M311",pad(S.punch.map(p=>[SD(p.date),p.area||'',p.cat||'',p.desc||'',p.prio||'',p.pic||'',SD(p.due),p.status||'',SD(p.closed),p.beforeUrl||(p.before?'(foto di aplikasi – belum sinkron)':''),p.afterUrl||(p.after?'(foto di aplikasi – belum sinkron)':''),p.note||'']),CAP.punch,12)]);
+  const PB="'Punch List'!",NS='(foto di aplikasi – belum sinkron)';
+  out.push([PB+'B12:J311',pad(S.punch.map(p=>[SD(p.date),p.area||'',p.cat||'',p.desc||'',p.prio||'',p.pic||'',SD(p.due),p.status||'',SD(p.closed)]),CAP.punch,9)]);
+  out.push([PB+'M12:M311',pad(S.punch.map(p=>[p.note||'']),CAP.punch,1)]);
+  out.push([PB+'O12:P311',pad(S.punch.map(p=>[p.beforeUrl||(p.before?NS:''),p.afterUrl||(p.after?NS:'')]),CAP.punch,2)]);
+  const fid=u=>{const m=/\/d\/([\w-]{20,})/.exec(u||'')||/[?&]id=([\w-]{20,})/.exec(u||'');return m?m[1]:''},imgs=[];
+  for(let i=0;i<Math.min(CAP.punch,S.punch.length+3);i++){const p=S.punch[i]||{};imgs.push({cell:'K'+(12+i),id:fid(p.beforeUrl)},{cell:'L'+(12+i),id:fid(p.afterUrl)})}
   if(S.kas.length>CAP.kas)warn.push('kas >'+CAP.kas);
   const ko=S.kas.map((k,i)=>({k,i})).sort((a,b)=>(dn(a.k.date)??1e9)-(dn(b.k.date)??1e9)||a.i-b.i).map(x=>x.k);
   if(I.dbKas){const K=I.dbKas;
@@ -633,7 +639,7 @@ function sheetData(){const I=S.info,out=[],warn=[];const L=I.ssb||window.PR_SSB;
     out.push(["'Kas Lapangan'!B12:F211",pad(ko.map(k=>[SD(k.date),k.desc||'',k.cat||'',NV(k.in)||'',NV(k.out)||'']),CAP.kas,5),K]);
     out.push(["'Kas Lapangan'!H12:L211",pad(ko.map(k=>[k.po||'',k.nota||'',k.fotoUrl||(k.foto?'(foto di aplikasi – belum sinkron)':''),k.pic||'',k.note||'']),CAP.kas,5),K]);}
   else if(S.kas.length)warn.push('ID file Kas Lapangan belum diisi');
-  return {out,warn}}
+  return {out,warn,imgs}}
 function appJson(){const c=JSON.parse(JSON.stringify(S));const st=o=>{for(const k of ['before','after','foto'])if(/^data:/.test(o[k]||''))o[k]=''};c.punch.forEach(st);c.kas.forEach(st);c.dok.forEach(st);return JSON.stringify(c)}
 const fname=t=>String(t).replace(/[\\/:*?"<>|#]/g,'-').replace(/\s+/g,' ').trim().slice(0,150);
 async function upPhoto(data,folder,name){if(!folder)return '';const p=await call(GD,'create_file',{title:fname(name),parentId:folder,contentMimeType:'image/jpeg',base64Content:data.split(',')[1],disableConversionToGoogleType:true});
@@ -657,12 +663,13 @@ async function uploadPhotos(){const I=S.info,code=(I.code||'PRJ');let n=0;
     if(!d.fotoUrl){const f=await dayFolder(d.date||ds(todayN()));if(f){await setUp(data,'foto','fotoUrl',await upPhoto(data,f,nm));n++}}}
   return n}
 async function pushDB(){if(!dbOn())return;if(syncing){syncQ=true;return}syncing=true;clearTimeout(syncT);const sid=S.info.dbSheet,rev=S.updatedAt||Date.now();
-  try{setSync('Menyimpan ke Drive…','');const nf=await uploadPhotos();const {out,warn}=sheetData();
+  try{setSync('Menyimpan ke Drive…','');const nf=await uploadPhotos();const {out,warn,imgs}=sheetData();
     const js=appJson(),ch=[];for(let i=0;i<js.length;i+=40000)ch.push([js.slice(i,i+40000),i?'':String(rev)]);
     if(ch.length>APPROWS)throw {message:'data aplikasi terlalu besar'};while(ch.length<APPROWS)ch.push(['','']);
     const ops=out.map(([rg,v,sx])=>({tool:'update_values',input:{spreadsheetId:sx||sid,range:rg,values:v}}));
     ops.push({tool:'update_values',input:{spreadsheetId:sid,range:'_app!A1:B'+APPROWS,values:ch}});
-    let done=false;if(MCP===WEB||MCP===GAS){try{await call('GAS','batch',{ops});done=true}catch(e){if(!/tidak dikenal/i.test(String(e&&e.message)))throw e}}
+    let done=false;if(MCP===WEB||MCP===GAS){try{await call('GAS','batch',{ops});done=true}catch(e){if(!/tidak dikenal/i.test(String(e&&e.message)))throw e}
+      if(done&&imgs&&imgs.length){try{await call('GAS','punch_images',{spreadsheetId:sid,items:imgs})}catch(e){console.warn('foto punch list',e)}}}
     if(!done)for(const o of ops)await call(SH,o.tool,o.input);
     S.syncedRev=rev;retryN=0;save();renderDok();setSync('Tersimpan di S-Curve Drive · '+jam()+(nf?' · '+nf+' foto diunggah':'')+(warn.length?' · melebihi kapasitas: '+warn.join(', '):''),warn.length?'err':'ok')}
   catch(e){const left=S.syncedRev!==S.updatedAt;retryN=Math.min(retryN+1,5);setSync(errTxt(e)+(left&&e.code!=='pin'?' · coba lagi otomatis…':''),'err');
