@@ -72,7 +72,7 @@ section{display:none}section.on{display:block}
   <div class="grid" id="kpis" style="margin-bottom:16px"></div>
   <div class="hero">
     <div class="card"><div class="row" style="justify-content:space-between"><h3>Kurva S</h3><div class="lg"><span><i style="background:var(--navy)"></i>Rencana</span><span><i style="background:var(--red)"></i>Aktual</span></div></div><svg class="chart" id="chart1"></svg></div>
-    <div class="card"><h3>Perlu perhatian</h3><div id="attn"></div></div>
+    <div class="card"><h3>Keterlambatan & perlu perhatian</h3><div id="attn"></div></div>
   </div>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">
     <div class="card"><h3>Pengadaan <span class="muted" id="pgPct"></span></h3><div id="pgList"></div></div>
@@ -86,7 +86,7 @@ section{display:none}section.on{display:block}
 .form .note{font-size:12px}
 </style>
 <section id="proyek">
-  <h2>Data proyek</h2>
+  <h2>Data Proyek</h2>
   <div class="card"><div class="form" id="infoForm"></div></div>
   <div class="card"><h3>Bobot kategori</h3><p class="muted" style="margin-top:0">Bobot Global item = Bobot Kategori × Bobot Lokal (nilai item ÷ total nilai kategorinya).</p><div class="form" id="wForm"></div></div>
 </section>
@@ -98,20 +98,22 @@ section{display:none}section.on{display:block}
 .it .s{font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px}
 .st{font-size:13px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
 .st.Selesai{color:var(--grn)}.st.Delayed,.st.Terlambat,.st.Lagging,.st.OVERDUE{color:#fff;background:var(--red)}.st.On{color:var(--blue)}
+.cph{background:color-mix(in srgb,var(--blue) 12%,var(--pan));border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:grid;gap:4px}.cph .t{display:flex;justify-content:space-between;gap:10px;font-weight:700}.cph .s{font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px}
 .dkg{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}.dkg .it img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block}.dkg .it .ph0{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:4/3;border-radius:8px;border:1px solid var(--line);color:var(--mut);font-size:13px}
 .ph{display:flex;gap:10px}.ph figure{margin:0;width:96px}.ph img,.ph span{display:flex;align-items:center;justify-content:center;width:96px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line);font-size:12px;color:var(--mut)}.ph figcaption{font-size:12px;color:var(--mut);text-align:center}
 .pf{display:grid;gap:6px}.pf img{width:100%;max-height:220px;object-fit:contain;border-radius:8px;border:1px solid var(--line);background:var(--bg)}.pf .row button{min-height:36px}
 .ms{display:flex;gap:6px;flex-wrap:wrap}.ms span{font-size:12px;padding:2px 8px;border-radius:6px;border:1px solid var(--line)}.ms span.y{background:var(--grn);color:#fff;border-color:transparent}
 </style>
 <section id="pengadaan">
-  <div class="row" style="justify-content:space-between"><h2>Pengadaan</h2><button class="pri" data-add="proc">+ Item pengadaan</button></div>
+  <div class="row" style="justify-content:space-between"><h2>Procurement Progress</h2><button class="pri" data-add="proc">+ Item pengadaan</button></div>
   <div class="card"><h3>Bobot milestone</h3><div class="form" id="msForm"></div><p class="muted note" id="msChk"></p></div>
   <div class="items" id="procList"></div>
 </section>
 
 <section id="pekerjaan">
-  <div class="row" style="justify-content:space-between"><h2>Item pekerjaan</h2><button class="pri" data-add="work">+ Item pekerjaan</button></div>
-  <p class="muted">Rencana mingguan dihitung otomatis dari tanggal mulai dan selesai tiap item.</p>
+  <div class="row" style="justify-content:space-between"><h2>Construction Progress</h2><button class="pri" data-add="work">+ Item pekerjaan</button></div>
+  <p class="muted">Sama dengan sheet Construction Progress: item dikelompokkan per kategori, dengan QTY rencana vs aktual, bobot, manpower, dan status. Ketuk item untuk mengubah atau mengisi manpower.</p>
+  <div class="grid" id="cpKpi" style="margin-bottom:12px"></div>
   <div class="items" id="workList"></div>
 </section>
 
@@ -121,7 +123,7 @@ section{display:none}section.on{display:block}
 .rl.sched{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--blue) 10%,transparent))}
 </style>
 <section id="realisasi">
-  <h2>Realisasi mingguan</h2>
+  <h2>Realisasi Mingguan</h2><p class="muted" style="margin-top:0">Masuk ke kolom minggu (W1, W2, …) di sheet Construction Progress.</p>
   <div class="card row"><label style="flex:1 1 200px">Minggu <select id="rWeek"></select></label><span class="muted" id="rPer"></span></div>
   <div class="card"><p class="muted" style="margin-top:0">Isi volume yang benar-benar dikerjakan pada minggu ini. Baris berwarna = dijadwalkan minggu ini.</p><div id="rList"></div></div>
 </section>
@@ -137,7 +139,7 @@ tr.sec td{background:color-mix(in srgb,var(--or) 25%,transparent);font-weight:70
 .neg{color:var(--red);font-weight:700}
 </style>
 <section id="kurva-s">
-  <h2>Kurva S</h2>
+  <h2>Full S-Curve</h2>
   <div class="card"><svg class="chart" id="chart2"></svg></div>
   <div class="card"><h3>Ringkasan per minggu</h3><div class="scroll"><table id="sumTbl"></table></div></div>
   <div class="card"><h3>Jadwal & bobot rencana per minggu</h3><div class="scroll"><table class="gantt" id="ganttTbl"></table></div></div>
@@ -155,6 +157,26 @@ tr.sec td{background:color-mix(in srgb,var(--or) 25%,transparent);font-weight:70
 .rep textarea{background:#fffbe8;color:#111;min-height:70px;border-color:#ccc;font-size:13px}
 @media print{header,nav,.noprint,section:not(#laporan){display:none!important}body,main{background:#fff;padding:0}.rep{padding:0;max-width:none}.rep textarea{border:0;background:none;resize:none}section#laporan{display:block!important}}
 </style>
+<section id="bobot">
+  <h2>Work Percentage</h2>
+  <p class="muted">Bobot dihitung dari nilai BOM (sama dengan sheet Work Percentage). Ubah nilai di menu Construction Progress / Procurement Progress.</p>
+  <div class="grid" id="wpKpi" style="margin-bottom:12px"></div>
+  <div class="card"><h3>Bobot Construction (per kategori)</h3><div class="scroll"><table id="wpCat"></table></div></div>
+  <div class="card"><h3>Bobot Procurement</h3><div class="scroll"><table id="wpProc"></table></div></div>
+  <div class="card"><h3>Bobot Item Pekerjaan</h3><div class="scroll"><table id="wpItem"></table></div></div>
+</section>
+
+<section id="harian">
+  <div class="row" style="justify-content:space-between"><h2>Daily Report</h2><button class="pri" id="drCopy">Salin ke WhatsApp</button></div>
+  <div class="card row"><label style="flex:1 1 180px">Tanggal <input type="date" id="drDate"></label><span class="muted" id="drDay"></span></div>
+  <div class="card"><h3>Number of Manpower</h3><div class="form" id="drMp"></div></div>
+  <div class="card"><h3>Weather Condition</h3><div class="form" id="drW"></div></div>
+  <div class="card"><h3>Daily Progress (jadwal hari ini)</h3><div id="drToday"></div></div>
+  <div class="card"><h3>Next Day Plan</h3><div id="drNext"></div></div>
+  <div class="card"><h3>Catatan / kendala</h3><textarea id="drNote" rows="3" aria-label="Catatan harian"></textarea></div>
+  <p class="muted" id="drMsg">Isian tanggal terakhir ikut tersimpan ke sheet Daily Report (manpower, cuaca, tanggal).</p>
+</section>
+
 <section id="laporan">
   <div class="card row noprint"><label style="flex:1 1 160px">Minggu laporan <select id="wrWeek"></select></label>
     <button class="dark" id="btnPrint">Cetak / simpan PDF</button><button id="btnCopyRep">Salin ringkasan</button></div>
@@ -177,7 +199,7 @@ tr.sec td{background:color-mix(in srgb,var(--or) 25%,transparent);font-weight:70
 </section>
 
 <section id="kas">
-  <div class="row" style="justify-content:space-between"><h2>Kas lapangan</h2><button class="pri" data-add="kas">+ Transaksi</button></div>
+  <div class="row" style="justify-content:space-between"><h2>Kas Lapangan</h2><button class="pri" data-add="kas">+ Transaksi</button></div>
   <div class="card row"><label style="flex:1 1 200px">Pagu kas (Rp)<input type="number" inputmode="decimal" step="any" min="0" id="kasPagu"></label><label style="flex:1 1 160px">Tampilkan <select id="kasF"><option value="">Semua</option><option value="in">Masuk</option><option value="out">Keluar</option><option value="NOTA">Nota belum ada</option></select></label></div>
   <div class="grid" id="kasKpi" style="margin-bottom:12px"></div>
   <p class="muted">Setiap pengeluaran wajib disertai nota: isi nomor nota dan foto nota. Pengeluaran tanpa nota ditandai merah. Data kas disimpan di file <b>Kas Lapangan</b> tersendiri (terpisah dari S-Curve).</p>
@@ -222,7 +244,7 @@ tr.sec td{background:color-mix(in srgb,var(--or) 25%,transparent);font-weight:70
 <script>
 {
 const KEY='proyekrapi-solar-v1', NW=52;
-const TABS=[['ringkasan','Ringkasan'],['proyek','Proyek'],['pengadaan','Pengadaan'],['pekerjaan','Pekerjaan'],['realisasi','Realisasi'],['kurva-s','Kurva S'],['laporan','Laporan'],['punch-list','Punch List'],['dokumentasi','Dokumentasi'],['kas','Kas'],['kalkulator','Kalkulator'],['data','Data']];
+const TABS=[['ringkasan','Project Overview'],['kurva-s','Full S-Curve'],['pekerjaan','Construction Progress'],['realisasi','Realisasi Mingguan'],['pengadaan','Procurement Progress'],['bobot','Work Percentage'],['harian','Daily Report'],['laporan','Weekly Report'],['punch-list','Punch List'],['dokumentasi','Dokumentasi'],['kas','Kas Lapangan'],['proyek','Data Proyek'],['kalkulator','Kalkulator'],['data','Data']];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dn=s=>{if(!s)return null;const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);return m?Date.UTC(+m[1],m[2]-1,+m[3])/864e5:null};
@@ -274,7 +296,7 @@ function sample(){
 }
 function blank(){const s=sample();return {id:uid(),sample:false,info:{name:'',client:'',consultant:'',code:'',loc:'',kwp:'',start:'',finish:'',budget:'',contractor:'',prepared:'',checked:'',update:ds(todayN()),wProc:0.3},ms:[0.1,0.2,0.4,0.3],proc:[],work:[],punch:[],kas:[],dok:[],kasPagu:'',notes:{},calc:s.calc}}
 const uid=()=>Math.random().toString(36).slice(2,10);
-const fix=o=>{o.id=o.id||uid();if(o.info&&window.PR_KAS&&!o.info.dbKas&&o.info.dbSheet&&o.info.dbSheet===window.PR_REMOTE)o.info.dbKas=window.PR_KAS;o.notes=o.notes||{};o.calc=o.calc||sample().calc;o.punch=o.punch||[];o.kas=o.kas||[];o.dok=o.dok||[];if(o.kasPagu==null)o.kasPagu='';o.proc=o.proc||[];o.work=(o.work||[]).map(w=>({...w,real:w.real||{}}));o.ms=o.ms||[.1,.2,.4,.3];return o};
+const fix=o=>{o.id=o.id||uid();if(o.info&&window.PR_KAS&&!o.info.dbKas&&o.info.dbSheet&&o.info.dbSheet===window.PR_REMOTE)o.info.dbKas=window.PR_KAS;o.notes=o.notes||{};o.calc=o.calc||sample().calc;o.punch=o.punch||[];o.kas=o.kas||[];o.dok=o.dok||[];if(o.kasPagu==null)o.kasPagu='';o.proc=o.proc||[];o.work=(o.work||[]).map(w=>({...w,real:w.real||{}}));o.ms=o.ms||[.1,.2,.4,.3];o.daily=o.daily||{};return o};
 let DB=null;
 try{DB=JSON.parse(localStorage.getItem(KEY))}catch(e){DB=null}
 if(DB&&DB.info)DB={cur:0,projects:[DB]};
@@ -352,16 +374,19 @@ function renderAll(){
   $('dTitle').textContent=M.cur?`Minggu W${M.cur} — ${M.status==='Lagging'?'tertinggal '+pct(-M.dev,1)+' dari rencana':'sesuai atau lebih cepat dari rencana'}`:(M.st!=null?'Jadwal siap — isi Tanggal update di tab Proyek dan realisasi untuk mulai memantau':'Ringkasan proyek');
   const K=[['Rencana (baseline)',pct(M.pc)],['Aktual (progress)',pct(M.ac)],['Deviasi',`<span class="${M.dev<0?'red':'grn'}">${pct(M.dev)}</span>`],['SPI',M.spi==null?'–':dec(M.spi)],['Earned value',rpk(M.ev)]];
   $('kpis').innerHTML=K.map(k=>`<div class="card kpi" style="margin:0"><div class="l">${k[0]}</div><div class="v">${k[1]}</div></div>`).join('');
-  const late=[...M.proc.filter(p=>p.status==='Delayed').map(p=>[p.item,'Pengadaan: belum tiba (rencana '+fd(dn(p.pa))+')']),
-    ...M.work.filter(w=>w.status==='Terlambat').map(w=>[w.item,`Aktual ${pct(w.act,0)} vs rencana ${pct(w.plan,0)}`])];
-  const od=S.punch.filter(p=>isOver(p)).length;if(od)late.push(['Punch list',od+' temuan overdue']);const nd=S.punch.filter(p=>p.status==='Closed'&&!docOK(p)).length;if(nd)late.push(['Punch list',nd+' temuan Closed tanpa foto before/after lengkap']);const kn=S.kas.filter(noNota).length;if(kn)late.push(['Kas lapangan',kn+' pengeluaran belum ada nota']);
-  $('attn').innerHTML=late.length?late.slice(0,8).map(a=>`<div class="li"><b>${esc(a[0])}</b><span class="st Terlambat">!</span><span class="muted" style="grid-column:1/-1;font-size:14px">${esc(a[1])}</span></div>`).join(''):'<p class="muted">Tidak ada item terlambat.</p>';
+  const lw=M.work.filter(w=>w.status==='Terlambat'),lpz=M.proc.filter(p=>p.status==='Delayed'),E0=M.up??todayN();
+  const oth=[];const od=S.punch.filter(p=>isOver(p)).length;if(od)oth.push(['Punch list',od+' temuan overdue']);const nd=S.punch.filter(p=>p.status==='Closed'&&!docOK(p)).length;if(nd)oth.push(['Punch list',nd+' temuan Closed tanpa foto before/after lengkap']);const kn=S.kas.filter(noNota).length;if(kn)oth.push(['Kas lapangan',kn+' pengeluaran belum ada nota']);
+  const pos=p=>p.os?'on site':p.rd?'ready':p.dp?'sudah DP':p.po?'sudah PO':'belum PO';
+  const grp=(t,arr,f)=>`<div class="li" style="border:0;padding-bottom:0"><b class="${arr.length?'red':'grn'}">${t} (${arr.length})</b></div>`+(arr.length?arr.slice(0,8).map(f).join(''):'<p class="muted" style="margin:4px 0 10px">Tidak ada.</p>');
+  $('attn').innerHTML=grp('Pekerjaan terlambat',lw,w=>`<div class="li"><span>${esc(w.item)}</span><span class="st Terlambat">!</span><span class="muted" style="grid-column:1/-1;font-size:14px">Aktual ${pct(w.act,0)} vs rencana ${pct(w.plan,0)} · selesai rencana ${fd(dn(w.f))}${dn(w.f)!=null&&E0>dn(w.f)?' · lewat '+(E0-dn(w.f))+' hari':''}</span></div>`)+
+    grp('Pengadaan terlambat',lpz,p=>`<div class="li"><span>${esc(p.item)}</span><span class="st Terlambat">!</span><span class="muted" style="grid-column:1/-1;font-size:14px">Rencana tiba ${fd(dn(p.pa))}${dn(p.pa)!=null?' · terlambat '+(E0-dn(p.pa))+' hari':''} · posisi: ${pos(p)}</span></div>`)+
+    (oth.length?oth.map(a=>`<div class="li"><b>${esc(a[0])}</b><span class="st Terlambat">!</span><span class="muted" style="grid-column:1/-1;font-size:14px">${esc(a[1])}</span></div>`).join(''):'');
   const lp=M.pw?(M.APR[M.cur-1]||0)/M.pw:0, lk=M.kw?(M.AWK[M.cur-1]||0)/M.kw:0;
   $('pgPct').textContent=pct(lp,1);$('wkPct').textContent=pct(lk,1);
   $('pgList').innerHTML=M.proc.map(p=>`<div class="li"><span>${esc(p.item)}</span><span class="st ${p.status.split(' ')[0]}">${esc(p.status)}</span><div class="bar o"><i style="width:${p.prog*100}%"></i></div></div>`).join('')||'<p class="muted">Belum ada item.</p>';
   $('wkList').innerHTML=M.work.map(w=>`<div class="li"><span>${esc(w.item)}</span><span class="muted">${pct(w.act,0)} / ${pct(w.plan,0)}</span><div class="bar"><i style="width:${w.act*100}%"></i></div></div>`).join('')||'<p class="muted">Belum ada item.</p>';
   drawCharts=()=>{chart($('chart1'),M);chart($('chart2'),M)};drawCharts();
-  renderInfo(M);renderProc(M);renderWork(M);renderReal(M);renderKurva(M);renderReport(M);renderPunch();renderKas();renderDok();renderCalc();if(typeof renderDB==='function'&&$('dbForm'))try{renderDB()}catch(e){}
+  renderInfo(M);renderProc(M);renderWork(M);renderBobot(M);renderHarian(M);renderReal(M);renderKurva(M);renderReport(M);renderPunch();renderKas();renderDok();renderCalc();if(typeof renderDB==='function'&&$('dbForm'))try{renderDB()}catch(e){}
 }
 let drawCharts=()=>{};
 
@@ -390,11 +415,63 @@ function renderProc(M){
     <div class="s"><span>${num(p.qty)} ${esc(p.unit)}</span><span>Bobot global ${pct(p.bg)}</span><span>Rencana tiba ${fd(dn(p.pa))}</span><span>Progres ${pct(p.prog,0)}</span></div>
     <div class="ms">${[p.po,p.dp,p.rd,p.os].map((d,k)=>`<span class="${d?'y':''}">${['PO','DP','Ready','On site'][k]}${d?' · '+fd(dn(d)):''}</span>`).join('')}</div></button>`).join('')||'<p class="muted">Belum ada item pengadaan.</p>';
 }
+function catsOf(M){const L=(S.info&&S.info.ssb)||window.PR_SSB;let C=[];
+  if(L&&L.cats)C=L.cats.map(([n,ix])=>[n,ix.filter(i=>i<M.work.length)]);
+  const used=new Set(C.flatMap(c=>c[1]));const rest=M.work.map((w,i)=>i).filter(i=>!used.has(i));
+  if(!C.length){const g={};rest.forEach(i=>{const k=M.work[i].group||'Lainnya';(g[k]=g[k]||[]).push(i)});return Object.entries(g)}
+  if(rest.length)C.push(['Item tambahan (di luar baris S-Curve)',rest]);return C}
 function renderWork(M){
-  $('workList').innerHTML=M.work.map((w,i)=>`<button class="it" data-edit="work" data-ix="${i}"><div class="t"><span>${esc(w.item)}</span><span class="st ${w.status.split(' ')[0]}">${esc(w.status)}</span></div>
-    <div class="s"><span>${esc(w.group)}</span><span>${num(w.vol)} ${esc(w.unit)}</span><span>Bobot global ${pct(w.bg)}</span><span>${fd(dn(w.s))} – ${fd(dn(w.f))}</span></div>
-    <div class="s"><span>Aktual ${num(w.cum)} (${pct(w.act,0)})</span><span>Rencana ${pct(w.plan,0)}</span></div><div class="bar"><i style="width:${w.act*100}%"></i></div></button>`).join('')||'<p class="muted">Belum ada item pekerjaan.</p>';
+  const C=catsOf(M),late=M.work.filter(w=>w.status==='Terlambat').length,mp=M.work.reduce((a,w)=>a+(+w.mp||0),0);
+  $('cpKpi').innerHTML=[['Progress konstruksi (lokal)',pct(M.kw?(M.AWK[M.cur-1]||0)/M.kw:0,1)],['Item',M.work.length],['Terlambat',`<span class="${late?'red':''}">${late}</span>`],['Total manpower',mp?num(mp)+' OH':'–']].map(k=>`<div class="card kpi" style="margin:0"><div class="l">${k[0]}</div><div class="v">${k[1]}</div></div>`).join('');
+  $('workList').innerHTML=C.map(([n,ix],ci)=>{const ws=ix.map(i=>M.work[i]),bg=ws.reduce((a,w)=>a+w.bg,0),bl=ws.reduce((a,w)=>a+w.bl,0),
+      act=bg?ws.reduce((a,w)=>a+w.bg*w.act,0)/bg:0,pl=bg?ws.reduce((a,w)=>a+w.bg*w.plan,0)/bg:0,
+      s=Math.min(...ws.map(w=>dn(w.s)).filter(x=>x!=null)),f=Math.max(...ws.map(w=>dn(w.f)).filter(x=>x!=null)),lt=ws.some(w=>w.status==='Terlambat');
+    return `<div class="cph"><div class="t"><span>${ci+1}. ${esc(n)}</span><span class="st ${lt?'Terlambat':act>=1?'Selesai':'On'}">${lt?'Terlambat':act>=1?'Selesai':'On Track'}</span></div>
+      <div class="s"><span>Bobot ${pct(bl,2)} · global ${pct(bg)}</span><span>${isFinite(s)?fd(s)+' – '+fd(f):''}</span><span>Aktual ${pct(act,0)} / rencana ${pct(pl,0)}</span></div><div class="bar"><i style="width:${act*100}%"></i></div></div>`+
+    ix.map(i=>{const w=M.work[i];return `<button class="it" data-edit="work" data-ix="${i}" style="margin-left:14px"><div class="t"><span>${esc(w.item)}</span><span class="st ${w.status.split(' ')[0]}">${esc(w.status)}</span></div>
+      <div class="s"><span>QTY ${num(w.vol)} ${esc(w.unit)}</span><span>Aktual ${num(w.cum)} ${esc(w.unit)} (${pct(w.act,0)})</span><span>Rencana ${pct(w.plan,0)}</span></div>
+      <div class="s"><span>Bobot ${pct(w.bl)} · global ${pct(w.bg)}</span><span>Manpower ${w.mp?num(w.mp)+' OH':'–'}</span><span>${fd(dn(w.s))} – ${fd(dn(w.f))}</span></div><div class="bar"><i style="width:${w.act*100}%"></i></div></button>`}).join('')}).join('')||'<p class="muted">Belum ada item pekerjaan.</p>';
 }
+const pct0=x=>pct(x,2);
+function renderBobot(M){
+  const C=catsOf(M),pv=S.proc.reduce((a,p)=>a+(+p.value||0),0),kv=S.work.reduce((a,w)=>a+(+w.value||0),0);
+  $('wpKpi').innerHTML=[['Nilai total',rpk(pv+kv)],['Pengadaan',pct(M.pw,2)+' · '+rpk(pv)],['Konstruksi',pct(M.kw,2)+' · '+rpk(kv)]].map(k=>`<div class="card kpi" style="margin:0"><div class="l">${k[0]}</div><div class="v" style="font-size:20px">${k[1]}</div></div>`).join('');
+  const T=(h,rows,tot)=>{const lc=i=>i==1||h[i]==='Kategori'&&i>1;return '<tr>'+h.map((x,i)=>`<th class="${lc(i)?'l':''}">${x}</th>`).join('')+'</tr>'+rows.map(r=>'<tr>'+r.map((x,i)=>`<td class="${lc(i)?'l':''}">${x}</td>`).join('')+'</tr>').join('')+(tot?`<tr>${tot.map((x,i)=>`<td class="${lc(i)?'l':''}"><b>${x}</b></td>`).join('')}</tr>`:'')};
+  $('wpCat').innerHTML=T(['No','Kategori','Bobot','Bobot global','Nilai (Rp)'],C.map(([n,ix],k)=>{const ws=ix.map(i=>M.work[i]);return [k+1,esc(n),pct0(ws.reduce((a,w)=>a+w.bl,0)),pct0(ws.reduce((a,w)=>a+w.bg,0)),num(ws.reduce((a,w)=>a+(+w.value||0),0),0)]}),['','Total','100,00%',pct0(M.kw),num(kv,0)]);
+  $('wpProc').innerHTML=T(['No','Item','Bobot','Bobot global','Nilai (Rp)'],M.proc.map((p,i)=>[i+1,esc(p.item),pct0(p.bl),pct0(p.bg),num(p.value,0)]),['','Total','100,00%',pct0(M.pw),num(pv,0)]);
+  $('wpItem').innerHTML=T(['No','Item pekerjaan','Bobot','Bobot global','Kategori','Nilai (Rp)'],M.work.map((w,i)=>[i+1,esc(w.item),pct0(w.bl),pct0(w.bg),esc(w.group||''),num(w.value,0)]),['','Total','100,00%',pct0(M.kw),'',num(kv,0)]);
+}
+const MPR=['Site Manager','Site Spv','Civil','HSE','QC','Electrical','Pengawas Scaffolding','Manpower'];
+const HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'],BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const fdl=n=>{const d=new Date(n*864e5);return HARI[d.getUTCDay()]+', '+d.getUTCDate()+' '+BLN[d.getUTCMonth()]+' '+d.getUTCFullYear()};
+let drD=null;
+function drInfo(M,d){const cs=Math.min(...S.work.map(w=>dn(w.s)).filter(x=>x!=null));const day=isFinite(cs)?d-cs+1:null;
+  const on=x=>M.work.map((w,i)=>({w,i})).filter(({w})=>dn(w.s)!=null&&dn(w.f)!=null&&dn(w.s)<=x&&dn(w.f)>=x);
+  return {cs,day,today:on(d),next:on(d+1)}}
+function renderHarian(M){
+  if(drD==null)drD=ds(todayN());if($('drDate').value!==drD)$('drDate').value=drD;
+  const d=dn(drD),R=S.daily[drD]||{},I=drInfo(M,d);
+  $('drDay').textContent=I.day==null?'':I.day<1?'Belum mulai (H-'+(1-I.day)+')':'Hari ke-'+I.day;
+  const ae=document.activeElement,act=ae&&ae.dataset&&(ae.dataset.dr!=null||ae.id==='drNote');
+  if(!act){
+    $('drMp').innerHTML=MPR.map((r,k)=>`<label>${r}<input type="number" inputmode="numeric" min="0" step="1" data-dr="mp${k}" value="${esc((R.mp||[])[k]??'')}"></label>`).join('')+`<label>Total<input disabled value="${(R.mp||[]).reduce((a,b)=>a+(+b||0),0)||''}"></label>`;
+    $('drW').innerHTML=`<label>Cuaca<select data-dr="cuaca">${['Cerah','Berawan','Gerimis','Hujan','Hujan lebat'].map(x=>`<option ${x===(R.cuaca||'Cerah')?'selected':''}>${x}</option>`).join('')}</select></label><label>Jam kerja<input data-dr="jam" value="${esc(R.jam||'08.00 - 18.00 WIB')}"></label>`;
+    $('drNote').value=R.note||''}
+  const line=({w})=>{const cum=M.realCum(w,999),a=+w.vol?Math.min(1,cum/+w.vol):0;return `<div class="li"><span>${esc(w.item)}</span><span class="muted">(${num(cum)}/${num(w.vol)} ${esc(w.unit)}) ${pct(a,0)}</span></div>`};
+  $('drToday').innerHTML=I.today.map(line).join('')||'<p class="muted">Tidak ada jadwal pekerjaan pada tanggal ini.</p>';
+  $('drNext').innerHTML=I.next.map(({w})=>`<div class="li"><span>${esc(w.item)}</span></div>`).join('')||'<p class="muted">Tidak ada jadwal pekerjaan besok.</p>';
+}
+function drText(){const M=model(),d=dn(drD),R=S.daily[drD]||{},I=drInfo(M,d),mp=R.mp||[];
+  const L=['*Daily Report*','Project '+(S.info.name||''),'Hari ke - '+(I.day!=null&&I.day>0?I.day:'-'),fdl(d),'','Jumlah Pekerja : '+(mp.reduce((a,b)=>a+(+b||0),0)||'-')];
+  MPR.forEach((r,k)=>{if(+mp[k])L.push(r+' : '+mp[k])});
+  L.push('','*Pekerjaan :*');I.today.forEach(({w})=>{const cum=M.realCum(w,999);L.push('- '+w.item+' : ('+num(cum)+'/'+num(w.vol)+' '+w.unit+') '+pct(+w.vol?Math.min(1,cum/+w.vol):0,0))});if(!I.today.length)L.push('- (tidak ada jadwal)');
+  L.push('','*Total Progres* : '+pct(M.ac,2),'','*Cuaca :* '+(R.cuaca||'Cerah')+' ('+(R.jam||'08.00 - 18.00 WIB')+')','','*Next Plan*');I.next.forEach(({w})=>L.push('- '+w.item));if(!I.next.length)L.push('- (tidak ada jadwal)');
+  if(R.note)L.push('','*Catatan :* '+R.note);return L.join('\n')}
+$('drDate').onchange=e=>{drD=e.target.value||ds(todayN());renderHarian(model())};
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.dr==null||!drD)return;const R=S.daily[drD]=S.daily[drD]||{};const k=t.dataset.dr;
+  if(k.startsWith('mp')){R.mp=R.mp||[];R.mp[+k.slice(2)]=t.value===''?'':Math.max(0,+t.value)}else R[k]=t.value;dirty();save();renderHarian(model())});
+$('drNote').addEventListener('change',e=>{const R=S.daily[drD]=S.daily[drD]||{};R.note=e.target.value;dirty();save()});
+$('drCopy').onclick=async()=>{const t=drText();try{await navigator.clipboard.writeText(t);$('drMsg').textContent='Daily report disalin — tinggal tempel ke WhatsApp.'}catch(e){$('drMsg').textContent=t}};
 function weekOpts(M,sel){let o='';for(let w=1;w<=M.nw;w++){const W=M.wk[w-1];o+=`<option value="${w}" ${w==sel?'selected':''}>W${w}${W.s!=null?' · '+fd(W.s)+' – '+fd(W.e):''}</option>`}return o}
 let rW=null,wrW=null;
 function renderReal(M){
@@ -488,7 +565,7 @@ $('dkD').onchange=renderDok;$('dkI').onchange=renderDok;
 
 const FORMS={
   proc:{t:'Item pengadaan',f:[['item','Item material / peralatan'],['qty','Qty','number'],['unit','Satuan'],['brand','Merk / spesifikasi'],['vendor','Vendor'],['value','Nilai (Rp)','number'],['ps','Rencana mulai (PO)','date'],['pa','Rencana tiba di site','date'],['po','Tgl Purchase Order','date'],['dp','Tgl Down Payment','date'],['rd','Tgl Material Ready','date'],['os','Tgl Material on Site','date']]},
-  work:{t:'Item pekerjaan',f:[['group','Kelompok','sel',['Persiapan','Engineering','Sipil','Mekanikal','Elektrikal','Commissioning','Dokumen','Lainnya']],['item','Item pekerjaan'],['unit','Satuan'],['vol','Volume','number'],['value','Nilai (Rp)','number'],['s','Mulai (rencana)','date'],['f','Selesai (rencana)','date']]},
+  work:{t:'Item pekerjaan',f:[['group','Kategori (sesuai S-Curve)','sel',()=>{const L=(S.info&&S.info.ssb)||window.PR_SSB;const c=L&&L.cats?L.cats.map(x=>x[0]):['Persiapan','Engineering','Sipil','Mekanikal','Elektrikal','Commissioning','Dokumen','Lainnya'];return [...new Set([...c,...S.work.map(w=>w.group).filter(Boolean)])]}],['item','Item pekerjaan'],['unit','Satuan'],['vol','Volume','number'],['value','Nilai (Rp)','number'],['s','Mulai (rencana)','date'],['f','Selesai (rencana)','date'],['mp','Manpower (orang)','number']]},
   punch:{t:'Temuan punch list',f:[['date','Tanggal temuan','date'],['area','Area / lokasi'],['cat','Kategori','sel',['Sipil','Mekanikal','Elektrikal','K3 / Safety','Dokumen','Lainnya']],['desc','Deskripsi temuan','area'],['prio','Prioritas','sel',['Tinggi','Sedang','Rendah']],['pic','PIC'],['due','Target selesai','date'],['before','Foto BEFORE','photo'],['status','Status','sel',['Open','In Progress','Closed']],['closed','Tanggal closed','date'],['after','Foto AFTER (wajib untuk Closed)','photo']]},
   dok:{t:'Foto dokumentasi',f:[['date','Tanggal','date'],['item','Item pekerjaan','sel',()=>[UMUM,...S.work.map(w=>w.item)]],['note','Keterangan (opsional)','area'],['foto','Foto (cap tanggal & logo otomatis)','photo']]},
   kas:{t:'Transaksi kas',f:[['date','Tanggal','date'],['cat','Kategori','sel',['Penerimaan kas','Material kecil','Konsumsi','Transport / BBM','Parkir / tol','Sewa alat','Upah harian','Lain-lain']],['desc','Uraian','area'],['in','Masuk (Rp)','number'],['out','Keluar (Rp)','number'],['po','No. PO'],['nota','No. nota'],['pic','Dibayar oleh / PIC'],['note','Keterangan'],['foto','Foto nota (wajib untuk pengeluaran)','photo']]}};
@@ -622,9 +699,11 @@ function sheetData(){const I=S.info,out=[],warn=[];const L=I.ssb||window.PR_SSB;
   const lastW=WL(L.weeks-1);
   for(let k=0;k<L.nWork;k++){const w=S.work[k]||{},r=L.cp[k];if(!r)continue;const vol=+w.vol||0;
     let cum=0;const wk=[];for(let j=1;j<=L.weeks;j++){const q=w.real&&w.real[j]!=null?+w.real[j]||0:0;cum+=q;wk.push(q&&vol?q/vol:'')}
-    out.push([CP+'!B'+r+':E'+r,[[w.item||'',NV(w.vol),w.unit||'',vol?cum:0]]]);
+    out.push([CP+'!B'+r+':E'+r,[[w.item||'',NV(w.vol),w.unit||'',vol?cum:0]]]);if((L.v||1)>=2)out.push([CP+'!I'+r,[[NV(w.mp)]]]);
     {const DC=L.cpDate||'Q',DC2=String.fromCharCode(DC.charCodeAt(0)+1);out.push([CP+'!'+DC+r+':'+DC2+r,[[SD(w.s),SD(w.f)]]])}
     out.push([CP+'!Y'+r+':'+lastW+r,[wk]])}
+  {const DR="'Daily Report'",ks=Object.keys(S.daily||{}).filter(k=>dn(k)!=null).sort(),tk=ds(todayN()),k=[...ks].reverse().find(x=>x<=tk)||ks[ks.length-1];
+    if(k&&(L.v||1)>=2){const R=S.daily[k]||{};out.push([DR+'!D4',[[SD(k)]]]);out.push([DR+'!D8:D15',MPR.map((_,i)=>[NV((R.mp||[])[i])])]);out.push([DR+'!B18:D18',[[R.cuaca||'Cerah',':',R.jam||'08.00 - 18.00 WIB']]])}}
   if(S.punch.length>CAP.punch)warn.push('punch >'+CAP.punch);
   const PB="'Punch List'!",NS='(foto di aplikasi – belum sinkron)';
   out.push([PB+'B12:J311',pad(S.punch.map(p=>[SD(p.date),p.area||'',p.cat||'',p.desc||'',p.prio||'',p.pic||'',SD(p.due),p.status||'',SD(p.closed)]),CAP.punch,9)]);
