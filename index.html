@@ -153,7 +153,9 @@ tr.sec td{background:color-mix(in srgb,var(--or) 25%,transparent);font-weight:70
 </section>
 
 <style>
+.li.dv{display:grid;grid-template-columns:1fr 130px;gap:8px;align-items:center}.li.dv input{width:100%}
 .rep{background:#fff;color:#111;border-radius:6px;padding:22px;max-width:900px;margin:0 auto;font-size:13px}
+.rep .replogo{display:block;height:54px;margin:0 0 8px auto}
 .rep h1{background:#1f3a5f;color:#fff;text-align:center;font-size:20px;padding:10px;margin:0 0 4px}
 .rep .sub{text-align:center;font-weight:700;color:#1f3a5f;margin-bottom:12px}
 .rep table{font-size:12px}.rep th{background:#1f3a5f}.rep td,.rep th{border-color:#bbb;color:#111}.rep th{color:#fff}
@@ -180,13 +182,14 @@ tr.sec td{background:color-mix(in srgb,var(--or) 25%,transparent);font-weight:70
   <div class="card"><h3>Weather Condition</h3><div class="form" id="drW"></div></div>
   <div class="card"><h3>Daily Progress (jadwal hari ini)</h3><div id="drToday"></div></div>
   <div class="card"><h3>Next Day Plan</h3><div id="drNext"></div></div>
+  <div class="card"><h3>K3 / Safety</h3><div class="form" id="drK3"></div></div>
   <div class="card"><h3>Catatan / kendala</h3><textarea id="drNote" rows="3" aria-label="Catatan harian"></textarea></div>
-  <p class="muted" id="drMsg">Isian tanggal terakhir ikut tersimpan ke sheet Daily Report (manpower, cuaca, tanggal).</p>
+  <p class="muted" id="drMsg">Isian tanggal terakhir tersimpan ke sheet Daily Report; semua tanggal tersimpan di sheet Riwayat. Volume “hari ini” otomatis dijumlahkan ke Realisasi Mingguan, jam kerja & K3 masuk ke Perhitungan Manhours.</p>
 </section>
 
 <section id="laporan">
   <div class="card row noprint"><label style="flex:1 1 160px">Minggu laporan <select id="wrWeek"></select></label>
-    <button class="dark" id="btnPrint">Cetak / simpan PDF</button><button id="btnCopyRep">Salin ringkasan</button></div>
+    <button class="dark" id="btnPrint">Cetak / simpan PDF</button><button id="btnCopyRep">Salin ringkasan</button><button id="btnSaveRep">Simpan ke Drive</button></div>
   <p class="muted noprint" id="printMsg"></p>
   <div class="rep" id="rep"></div>
 </section>
@@ -303,7 +306,7 @@ function sample(){
 }
 function blank(){const s=sample();return {id:uid(),sample:false,info:{name:'',client:'',consultant:'',code:'',loc:'',kwp:'',start:'',finish:'',budget:'',contractor:'',prepared:'',checked:'',update:ds(todayN()),wProc:0.3},ms:[0.1,0.2,0.4,0.3],proc:[],work:[],punch:[],kas:[],dok:[],kasPagu:'',notes:{},calc:s.calc}}
 const uid=()=>Math.random().toString(36).slice(2,10);
-const fix=o=>{o.id=o.id||uid();if(o.info&&window.PR_KAS&&!o.info.dbKas&&o.info.dbSheet&&o.info.dbSheet===window.PR_REMOTE)o.info.dbKas=window.PR_KAS;o.notes=o.notes||{};o.calc=o.calc||sample().calc;o.punch=o.punch||[];o.kas=o.kas||[];o.dok=o.dok||[];if(o.kasPagu==null)o.kasPagu='';o.proc=o.proc||[];o.work=(o.work||[]).map(w=>({...w,real:w.real||{}}));o.ms=o.ms||[.1,.2,.4,.3];o.daily=o.daily||{};return o};
+const fix=o=>{o.id=o.id||uid();if(o.info&&o.info.dbSheet==='1tyYdHhW-17VTb0TQLFlbKF8kxQlp-toSWb6Mbz0OjsY'){if(!o.info.dbMH)o.info.dbMH='1MX_tVMrlAgH8NDaZPYT2FNyS7shvBdvprmxGDdDolvc';if(!o.info.dbWeekly)o.info.dbWeekly='1UFXNxkAT0bQ5d_EN98lICBix0MuZfiZ0'}if(o.info&&window.PR_KAS&&!o.info.dbKas&&o.info.dbSheet&&o.info.dbSheet===window.PR_REMOTE)o.info.dbKas=window.PR_KAS;o.notes=o.notes||{};o.calc=o.calc||sample().calc;o.punch=o.punch||[];o.kas=o.kas||[];o.dok=o.dok||[];if(o.kasPagu==null)o.kasPagu='';o.proc=o.proc||[];o.work=(o.work||[]).map(w=>({...w,real:w.real||{}}));o.ms=o.ms||[.1,.2,.4,.3];o.daily=o.daily||{};return o};
 let DB=null;
 try{DB=JSON.parse(localStorage.getItem(KEY))}catch(e){DB=null}
 if(DB&&DB.info)DB={cur:0,projects:[DB]};
@@ -325,7 +328,7 @@ const switchTo=i=>{DB.cur=i;S=DB.projects[i];rW=wrW=null;$('calcForm').innerHTML
 const addProj=o=>{fix(o);if(DB.projects.some(q=>q.id===o.id))o.id=uid();DB.projects.push(o);switchTo(DB.projects.length-1)};
 
 function model(){
-  const I=S.info, st=dn(I.start), fi=dn(I.finish), up=dn(I.update);
+  const I=S.info, st=dn(I.start), fi=dn(I.finish), up=dn(I.update)??todayN();
   const pw=Math.min(1,Math.max(0,+I.wProc||0)), kw=1-pw;
   const prjWeeks=(st!=null&&fi!=null&&fi>=st)?Math.ceil((fi-st+1)/7):0;
   const cur=(st!=null&&up!=null&&up>=st)?Math.min(NW,Math.floor((up-st)/7)+1):0;
@@ -349,7 +352,8 @@ function model(){
     AWK[j]=work.reduce((a,w)=>a+(+w.vol>0?w.bg*realCum(w,W.w)/(+w.vol):0),0);AC[j]=APR[j]+AWK[j]});
   const planFrac=(w,upW)=>{const s=dn(w.s),f=dn(w.f);if(s==null||f==null||st==null||upW<1)return 0;const E=st+upW*7-1;return Math.max(0,Math.min(1,(Math.min(E,f)-s+1)/(f-s+1)))};
   work.forEach(w=>{w.cum=realCum(w,cur);w.act=+w.vol>0?Math.min(1,w.cum/+w.vol):0;w.plan=cur?planFrac(w,cur):0;
-    w.status=w.act>=1?'Selesai':(w.act+1e-4<w.plan?'Terlambat':(w.plan===0?'Belum mulai':'On Track'))});
+    const E=up??todayN(),s=dn(w.s),f=dn(w.f);w.late=f!=null&&E>f+1&&w.act<1?E-f:0;
+    w.status=w.act>=1?'Selesai':(w.late?'Terlambat':(s!=null&&E<s?'Belum mulai':'On Track'))});
   proc.forEach(p=>{const E=up??todayN();p.prog=procAt(p,Infinity);const os=dn(p.os),pa=dn(p.pa);
     p.status=os!=null?(pa!=null&&os>pa?'Tiba terlambat':'Selesai'):(pa!=null&&E>pa?'Delayed':'On Track')});
   const j=cur-1, pc=cur?PC[j]:0, ac=cur?AC[j]:0;
@@ -382,10 +386,10 @@ function renderAll(){
   const K=[['Rencana (baseline)',pct(M.pc)],['Aktual (progress)',pct(M.ac)],['Deviasi',`<span class="${M.dev<0?'red':'grn'}">${pct(M.dev)}</span>`],['SPI',M.spi==null?'–':dec(M.spi)],['Earned value',rpk(M.ev)]];
   $('kpis').innerHTML=K.map(k=>`<div class="card kpi" style="margin:0"><div class="l">${k[0]}</div><div class="v">${k[1]}</div></div>`).join('');
   const lw=M.work.filter(w=>w.status==='Terlambat'),lpz=M.proc.filter(p=>p.status==='Delayed'),E0=M.up??todayN();
-  const oth=[];const od=S.punch.filter(p=>isOver(p)).length;if(od)oth.push(['Punch list',od+' temuan overdue']);const nd=S.punch.filter(p=>p.status==='Closed'&&!docOK(p)).length;if(nd)oth.push(['Punch list',nd+' temuan Closed tanpa foto before/after lengkap']);const kn=S.kas.filter(noNota).length;if(kn)oth.push(['Kas lapangan',kn+' pengeluaran belum ada nota']);
+  const oth=[];const od=S.punch.filter(p=>isOver(p)).length;if(od)oth.push(['Punch list',od+' temuan overdue']);const nd=S.punch.filter(p=>p.status==='Closed'&&!docOK(p)).length;if(nd)oth.push(['Punch list',nd+' temuan Closed tanpa foto before/after lengkap']);const tl=M.proc.filter(p=>p.status==='Tiba terlambat');if(tl.length)oth.push(['Pengadaan tiba terlambat',tl.map(p=>p.item.split(' (')[0]+' ('+(dn(p.os)-dn(p.pa))+' hari)').join(', ')]);const kn=S.kas.filter(noNota).length;if(kn)oth.push(['Kas lapangan',kn+' pengeluaran belum ada nota']);
   const pos=p=>p.os?'on site':p.rd?'ready':p.dp?'sudah DP':p.po?'sudah PO':'belum PO';
   const grp=(t,arr,f)=>`<div class="li" style="border:0;padding-bottom:0"><b class="${arr.length?'red':'grn'}">${t} (${arr.length})</b></div>`+(arr.length?arr.slice(0,8).map(f).join(''):'<p class="muted" style="margin:4px 0 10px">Tidak ada.</p>');
-  $('attn').innerHTML=grp('Pekerjaan terlambat',lw,w=>`<div class="li"><span>${esc(w.item)}</span><span class="st Terlambat">!</span><span class="muted" style="grid-column:1/-1;font-size:14px">Aktual ${pct(w.act,0)} vs rencana ${pct(w.plan,0)} · selesai rencana ${fd(dn(w.f))}${dn(w.f)!=null&&E0>dn(w.f)?' · lewat '+(E0-dn(w.f))+' hari':''}</span></div>`)+
+  $('attn').innerHTML=grp('Pekerjaan terlambat',lw,w=>`<div class="li"><span>${esc(w.item)}</span><span class="st Terlambat">!</span><span class="muted" style="grid-column:1/-1;font-size:14px">Aktual ${pct(w.act,0)} vs rencana ${pct(w.plan,0)} · selesai rencana ${fd(dn(w.f))}${w.late?' · lewat '+w.late+' hari':''}</span></div>`)+
     grp('Pengadaan terlambat',lpz,p=>`<div class="li"><span>${esc(p.item)}</span><span class="st Terlambat">!</span><span class="muted" style="grid-column:1/-1;font-size:14px">Rencana tiba ${fd(dn(p.pa))}${dn(p.pa)!=null?' · terlambat '+(E0-dn(p.pa))+' hari':''} · posisi: ${pos(p)}</span></div>`)+
     (oth.length?oth.map(a=>`<div class="li"><b>${esc(a[0])}</b><span class="st Terlambat">!</span><span class="muted" style="grid-column:1/-1;font-size:14px">${esc(a[1])}</span></div>`).join(''):'');
   const lp=M.pw?(M.APR[M.cur-1]||0)/M.pw:0, lk=M.kw?(M.AWK[M.cur-1]||0)/M.kw:0;
@@ -399,7 +403,7 @@ let drawCharts=()=>{};
 
 const INFO=[['name','Nama proyek'],['client','Klien / owner'],['consultant','Konsultan'],['code','Kode proyek'],['loc','Lokasi'],['kwp','Kapasitas (kWp)','number'],
   ['start','Tanggal mulai (awal W1)','date'],['finish','Tanggal selesai rencana','date'],['budget','Nilai kontrak (Rp)','number'],['contractor','Kontraktor'],
-  ['prepared','Disiapkan oleh'],['checked','Diperiksa oleh'],['update','Tanggal update laporan','date']];
+  ['prepared','Disiapkan oleh'],['checked','Diperiksa oleh'],['update','Tanggal update laporan (kosongkan = otomatis hari ini)','date']];
 function renderInfo(M){
   if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#proyek'))return;
   $('infoForm').innerHTML=INFO.map(f=>`<label>${f[1]}<input data-i="${f[0]}" type="${f[2]||'text'}" value="${esc(S.info[f[0]])}"></label>`).join('')+
@@ -459,25 +463,47 @@ function renderHarian(M){
   if(drD==null)drD=ds(todayN());if($('drDate').value!==drD)$('drDate').value=drD;
   const d=dn(drD),R=S.daily[drD]||{},I=drInfo(M,d);
   $('drDay').textContent=I.day==null?'':I.day<1?'Belum mulai (H-'+(1-I.day)+')':'Hari ke-'+I.day;
-  const ae=document.activeElement,act=ae&&ae.dataset&&(ae.dataset.dr!=null||ae.id==='drNote');
-  if(!act){
+  const ae=document.activeElement,JE=jamEff(R,d);
+  if($('drMp').dataset.k!==drD){$('drMp').dataset.k=drD;
     $('drMp').innerHTML=MPR.map((r,k)=>`<label>${r}<input type="number" inputmode="numeric" min="0" step="1" data-dr="mp${k}" value="${esc((R.mp||[])[k]??'')}"></label>`).join('')+`<label>Total<input disabled value="${(R.mp||[]).reduce((a,b)=>a+(+b||0),0)||''}"></label>`;
-    $('drW').innerHTML=`<label>Cuaca<select data-dr="cuaca">${['Cerah','Berawan','Gerimis','Hujan','Hujan lebat'].map(x=>`<option ${x===(R.cuaca||'Cerah')?'selected':''}>${x}</option>`).join('')}</select></label><label>Jam kerja<input data-dr="jam" value="${esc(R.jam||JK(d))}"></label>`;
+    $('drW').innerHTML=`<label>Cuaca<select data-dr="cuaca">${['Cerah','Berawan','Gerimis','Hujan','Hujan lebat'].map(x=>`<option ${x===(R.cuaca||'Cerah')?'selected':''}>${x}</option>`).join('')}</select></label><label>Jam kerja<input data-dr="jam" value="${esc(R.jam||JK(d))}"></label><p class="muted" id="drJE" style="grid-column:1/-1;margin:0"></p>`;
+    $('drK3').innerHTML=`<label>Kecelakaan kerja (LTI)<input type="number" inputmode="numeric" min="0" step="1" data-dr="lti" value="${esc(R.lti??'')}"></label><label>Kejadian P3K<input type="number" inputmode="numeric" min="0" step="1" data-dr="p3k" value="${esc(R.p3k??'')}"></label>`;
     $('drNote').value=R.note||''}
-  const line=({w})=>{const cum=M.realCum(w,999),a=+w.vol?Math.min(1,cum/+w.vol):0;return `<div class="li"><span>${esc(w.item)}</span><span class="muted">(${num(cum)}/${num(w.vol)} ${esc(w.unit)}) ${pct(a,0)}</span></div>`};
-  $('drToday').innerHTML=I.today.map(line).join('')||'<p class="muted">Tidak ada jadwal pekerjaan pada tanggal ini.</p>';
+  else{document.querySelectorAll('#drMp input[data-dr],#drW [data-dr],#drK3 input[data-dr]').forEach(el=>{if(el===ae)return;const k=el.dataset.dr;
+      el.value=k.startsWith('mp')?((R.mp||[])[+k.slice(2)]??''):k==='jam'?(R.jam||JK(d)):k==='cuaca'?(R.cuaca||'Cerah'):(R[k]??'')});
+    const tot=$('drMp').querySelector('input[disabled]');if(tot)tot.value=(R.mp||[]).reduce((a,b)=>a+(+b||0),0)||'';if(ae!==$('drNote'))$('drNote').value=R.note||''}
+  $('drJE').textContent=JE?'Jam efektif '+num(JE.h)+' jam (normal '+JE.n+' jam'+(JE.x>0?' · lembur '+num(JE.x)+' jam':JE.x<0?' · kurang '+num(-JE.x)+' jam':'')+')':'Format jam: 08.00 - 16.00 WIB';
+  const line=({w,i})=>{const cum=M.realCum(w,999),a=+w.vol?Math.min(1,cum/+w.vol):0,v=(R.vol||{})[i];return `<div class="li dv"><span>${esc(w.item)}<br><span class="muted">total ${num(cum)}/${num(w.vol)} ${esc(w.unit)} · ${pct(a,0)}</span></span><label class="muted" style="font-size:13px">Hari ini (${esc(w.unit)})<input type="number" inputmode="decimal" min="0" step="any" data-dv="${i}" value="${v??''}"></label></div>`};
+  const dvA=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.dv!=null;
+  if(!dvA)$('drToday').innerHTML=I.today.map(line).join('')||'<p class="muted">Tidak ada jadwal pekerjaan pada tanggal ini.</p>';
   $('drNext').innerHTML=I.next.map(({w})=>`<div class="li"><span>${esc(w.item)}</span></div>`).join('')||'<p class="muted">Tidak ada jadwal pekerjaan besok.</p>';
 }
 function drText(){const M=model(),d=dn(drD),R=S.daily[drD]||{},I=drInfo(M,d),mp=R.mp||[];
   const L=['*Daily Report*','Project '+(S.info.name||''),'Hari ke - '+(I.day!=null&&I.day>0?I.day:'-'),fdl(d),'','Jumlah Pekerja : '+(mp.reduce((a,b)=>a+(+b||0),0)||'-')];
   MPR.forEach((r,k)=>{if(+mp[k])L.push(r+' : '+mp[k])});
-  L.push('','*Pekerjaan :*');I.today.forEach(({w})=>{const cum=M.realCum(w,999);L.push('- '+w.item+' : ('+num(cum)+'/'+num(w.vol)+' '+w.unit+') '+pct(+w.vol?Math.min(1,cum/+w.vol):0,0))});if(!I.today.length)L.push('- (tidak ada jadwal)');
-  L.push('','*Total Progres* : '+pct(M.ac,2),'','*Cuaca :* '+(R.cuaca||'Cerah')+' ('+(R.jam||JK(d))+')','','*Next Plan*');I.next.forEach(({w})=>L.push('- '+w.item));if(!I.next.length)L.push('- (tidak ada jadwal)');
+  L.push('','*Pekerjaan :*');I.today.forEach(({w,i})=>{const cum=M.realCum(w,999),v=(R.vol||{})[i];L.push('- '+w.item+' : '+(v?'hari ini '+num(v)+' '+w.unit+' · ':'')+'('+num(cum)+'/'+num(w.vol)+' '+w.unit+') '+pct(+w.vol?Math.min(1,cum/+w.vol):0,0))});if(!I.today.length)L.push('- (tidak ada jadwal)');
+  L.push('','*Total Progres* : '+pct(M.ac,2),'','*Cuaca :* '+(R.cuaca||'Cerah')+' ('+(R.jam||JK(d))+')'+((+R.lti||+R.p3k)?'\n*K3 :* LTI '+(+R.lti||0)+' · P3K '+(+R.p3k||0):''),'','*Next Plan*');I.next.forEach(({w})=>L.push('- '+w.item));if(!I.next.length)L.push('- (tidak ada jadwal)');
   if(R.note)L.push('','*Catatan :* '+R.note);return L.join('\n')}
 $('drDate').onchange=e=>{drD=e.target.value||ds(todayN());renderHarian(model())};
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.dr==null||!drD)return;const R=S.daily[drD]=S.daily[drD]||{};const k=t.dataset.dr;
-  if(k.startsWith('mp')){R.mp=R.mp||[];R.mp[+k.slice(2)]=t.value===''?'':Math.max(0,+t.value)}else R[k]=t.value;dirty();save();renderHarian(model())});
+  if(k.startsWith('mp')){R.mp=R.mp||[];R.mp[+k.slice(2)]=t.value===''?'':Math.max(0,+t.value)}else if(k==='lti'||k==='p3k')R[k]=t.value===''?'':Math.max(0,+t.value);else R[k]=t.value;dirty();save();renderHarian(model())});
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.dv==null||!drD)return;const i=+t.dataset.dv,R=S.daily[drD]=S.daily[drD]||{};R.vol=R.vol||{};
+  const v=t.value===''?null:Math.max(0,+t.value);if(v==null||v===0)delete R.vol[i];else R.vol[i]=v;syncDayVol(i,dn(drD));dirty();save();renderAll()});
+// volume harian -> realisasi mingguan (jumlah volume harian di minggu yang sama)
+function syncDayVol(i,d){const st=dn(S.info.start),w=S.work[i];if(st==null||!w||d==null)return;const wk=Math.floor((d-st)/7)+1;let t=0,any=false;
+  Object.keys(S.daily||{}).forEach(k=>{const x=dn(k),V=(S.daily[k].vol||{})[i];if(x!=null&&Math.floor((x-st)/7)+1===wk&&V!=null){t+=+V||0;any=true}});
+  w.real=w.real||{};if(any&&t>0)w.real[wk]=t;else delete w.real[wk]}
+// jam efektif dari teks "08.00 - 18.00": dikurangi istirahat 1 jam bila lebih dari 5 jam
+function jamEff(R,d){const m=/(\d{1,2})[.:](\d{2})\s*[-–]\s*(\d{1,2})[.:](\d{2})/.exec((R&&R.jam)||JK(d));if(!m)return null;
+  let h=(+m[3]+m[4]/60)-(+m[1]+m[2]/60);if(h<=0)return null;if(h>5)h-=1;const n=JK(d).indexOf('14.00')>0?5:7;return {h:Math.round(h*100)/100,n,x:Math.round((h-n)*100)/100}}
 $('drNote').addEventListener('change',e=>{const R=S.daily[drD]=S.daily[drD]||{};R.note=e.target.value;dirty();save()});
+$('btnSaveRep').onclick=async()=>{const I=S.info;if(!I.dbWeekly||!dbOn()){$('printMsg').textContent='Isi ID folder Weekly Report di menu Data dan aktifkan Drive.';return}
+  const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');const W=model().wk[wrW-1];
+  const html='<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Weekly Report W'+wrW+'</title><style>'+css+'</style></head><body style="background:#fff"><div class="rep">'+$('rep').innerHTML+'</div></body></html>';
+  $('printMsg').textContent='Menyimpan Weekly Report ke Drive…';
+  try{const nm=fname('Weekly Report W'+wrW+' ('+(W&&W.s!=null?fd(W.s)+' - '+fd(W.e):'')+') '+(I.code||'')+'.html');
+    const p=await call(GD,'create_file',{title:nm,parentId:I.dbWeekly,contentMimeType:'text/html',base64Content:btoa(unescape(encodeURIComponent(html))),disableConversionToGoogleType:true});
+    const x=(p&&p.id)?p:(p&&p.content)||{};$('printMsg').textContent='Tersimpan di folder Weekly Report: '+nm+(x.viewUrl?' ✓':'')}catch(e){$('printMsg').textContent='Gagal menyimpan: '+errTxt(e)}};
 $('drCopy').onclick=async()=>{const t=drText();try{await navigator.clipboard.writeText(t);$('drMsg').textContent='Daily report disalin — tinggal tempel ke WhatsApp.'}catch(e){$('drMsg').textContent=t}};
 function weekOpts(M,sel){let o='';for(let w=1;w<=M.nw;w++){const W=M.wk[w-1];o+=`<option value="${w}" ${w==sel?'selected':''}>W${w}${W.s!=null?' · '+fd(W.s)+' – '+fd(W.e):''}</option>`}return o}
 let rW=null,wrW=null;
@@ -513,7 +539,7 @@ function renderReport(M){
     return tr([i+1,esc(p.item),num(p.qty)+' '+esc(p.unit),...d.map(x=>x!=null&&W.e!=null&&x<=W.e?'✔':'–'),pct(pr,0),fd(dn(p.pa)),esc(p.status)])}).join('');
   const wor=M.work.map((x,i)=>{const prev=M.realCum(x,w-1),now=+x.real[w]||0,cum=prev+now,v=+x.vol||0,a=v?Math.min(1,cum/v):0,pf=M.planFrac(x,w),nx=v*(M.planFrac(x,w+1)-pf);
     return tr([i+1,esc(x.item),esc(x.unit),num(v),num(prev),num(now),num(cum),`<span class="${a+1e-4<pf?'neg':''}">${pct(a,0)}</span>`,pct(pf,0),num(nx,v>2?0:2)])}).join('');
-  $('rep').innerHTML=`<h1>WEEKLY PROGRESS REPORT</h1><div class="sub">${esc(I.name)}${I.kwp?' · '+num(I.kwp)+' kWp':''}</div>
+  $('rep').innerHTML=`${I.logo?'<img class="replogo" src="'+I.logo+'" alt="Logo">':''}<h1>WEEKLY PROGRESS REPORT</h1><div class="sub">${esc(I.name)}${I.kwp?' · '+num(I.kwp)+' kWp':''}</div>
   <div class="two"><table>${[['Klien',I.client],['Konsultan',I.consultant],['Kontraktor',I.contractor]].map(r=>`<tr><td class="l"><b>${r[0]}</b></td><td class="l">${esc(r[1]||'-')}</td></tr>`).join('')}</table>
   <table>${[['Minggu ke','W'+w],['Periode',W.s!=null?fd(W.s)+' – '+fd(W.e):'-'],['Kode proyek',esc(I.code||'-')]].map(r=>`<tr><td class="l"><b>${r[0]}</b></td><td class="l">${r[1]}</td></tr>`).join('')}</table></div>
   <h4>A. Ringkasan progres</h4><div class="scroll"><table><tr><th>Rencana kumulatif</th><th>Aktual kumulatif</th><th>Deviasi</th><th>SPI</th><th>Pengadaan</th><th>Pekerjaan</th><th>Status</th><th>Punch open</th></tr>
@@ -609,7 +635,7 @@ $('dlgOk').onclick=()=>{const F=FORMS[ed.kind],o=ed.ix==null?(ed.kind==='work'?{
   const a=ed.kind==='proc'?['ps','pa']:ed.kind==='work'?['s','f']:null;if(a&&o[a[0]]&&o[a[1]]&&dn(o[a[1]])<dn(o[a[0]])){$('dlgE').textContent='Tanggal selesai/tiba harus sama atau setelah tanggal mulai.';return}
   if(ed.ix==null)S[ed.kind].push(o);else S[ed.kind][ed.ix]=o;S.sample=false;dirty();if(!save()){$('dlgE').innerHTML='<span class="red">Penyimpanan perangkat penuh. Buat cadangan, lalu hapus foto lama atau temuan yang sudah tidak diperlukan.</span>';return}closeEd();renderAll()};
 $('dlgDel').onclick=()=>{if($('dlgDel').dataset.c!=='1'){$('dlgDel').dataset.c='1';$('dlgDel').textContent='Yakin hapus?';return}
-  S[ed.kind].splice(ed.ix,1);$('dlgDel').dataset.c='';$('dlgDel').textContent='Hapus';dirty();save();closeEd();renderAll()};
+  S.delOk=Object.assign({},S.delOk,{[ed.kind]:Date.now()});S[ed.kind].splice(ed.ix,1);$('dlgDel').dataset.c='';$('dlgDel').textContent='Hapus';dirty();save();closeEd();renderAll()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-edit],[data-add]');if(!b)return;
   $('dlgDel').dataset.c='';$('dlgDel').textContent='Hapus';b.dataset.add?openEd(b.dataset.add,null):openEd(b.dataset.edit,+b.dataset.ix)});
 
@@ -694,7 +720,7 @@ function sheetData(){const I=S.info,out=[],warn=[];const L=I.ssb||window.PR_SSB;
   const PR=[...Array(L.nProc)].map((_,k)=>S.proc[k]||{});const DN=v=>v?'Done':'Not Yet';
   out.push([PP+'!B'+p0+':D'+pe,PR.map(p=>[p.item||'',NV(p.qty),p.unit||''])]);
   out.push([PP+'!F'+p0+':G'+pe,PR.map(p=>[p.brand||'',p.vendor||''])]);
-  [['H','po'],['J','dp'],['L','rd'],['N','os']].forEach(([c,k])=>out.push([PP+'!'+c+p0+':'+c+pe,PR.map(p=>[DN(p[k])])]));
+  // status Done/Not Yet di kolom H/J/L/N dihitung oleh rumus sheet dari tanggal di kolom U–X (tidak ditimpa aplikasi)
   out.push([PP+'!P'+p0+':P'+pe,PR.map(p=>[SD(p.pa)])]);
   out.push([PP+'!R'+p0+':R'+pe,PR.map(p=>[p.note||''])]);
   out.push([PP+'!T'+p0+':X'+pe,PR.map(p=>[SD(p.ps),SD(p.po),SD(p.dp),SD(p.rd),SD(p.os)])]);
@@ -711,6 +737,18 @@ function sheetData(){const I=S.info,out=[],warn=[];const L=I.ssb||window.PR_SSB;
     out.push([CP+'!'+WL(0)+r+':'+lastW+r,[wk]])}
   {const DR="'Daily Report'",DX=I.dbDaily||undefined,ks=Object.keys(S.daily||{}).filter(k=>dn(k)!=null).sort(),tk=ds(todayN()),k=[...ks].reverse().find(x=>x<=tk)||ks[ks.length-1];
     if(k&&(L.v||1)>=2){const R=S.daily[k]||{};out.push([DR+'!D4',[[SD(k)]],DX]);out.push([DR+'!D8:D15',MPR.map((_,i)=>[NV((R.mp||[])[i])]),DX]);out.push([DR+'!B18:D18',[[R.cuaca||'Cerah',':',R.jam||JK(k)]],DX])}}
+  {const DX=I.dbDaily||undefined,ks=Object.keys(S.daily||{}).filter(k=>dn(k)!=null).sort(),tk=ds(todayN()),k=[...ks].reverse().find(x=>x<=tk)||ks[ks.length-1],M=model();
+    if(k&&(L.v||1)>=2){const R=S.daily[k]||{},d=dn(k),Ii=drInfo(M,d),rows=Ii.today.slice(0,5).map(({w,i})=>{const cum=M.realCum(w,999),v=(R.vol||{})[i];
+        return [w.item,':',(v?'hari ini '+num(v)+' '+w.unit+' · ':'')+'('+num(cum)+'/'+num(w.vol)+' '+w.unit+') '+pct(+w.vol?Math.min(1,cum/+w.vol):0,0)]});
+      while(rows.length<5)rows.push(['','','']);if(!Ii.today.length)rows[0][0]='(tidak ada jadwal pekerjaan hari ini)';
+      out.push(["'Daily Report'!B21:D25",rows,DX]);out.push(["'Daily Report'!B44:D44",[['Catatan / Kendala',':',R.note||'-']],DX]);
+      const RH=ks.filter(x=>x>='2000').map(x=>{const R2=S.daily[x],d2=dn(x),J=jamEff(R2,d2),mp=MPR.map((_,i)=>NV((R2.mp||[])[i])),I2=drInfo(M,d2);
+        return [SD(x),I2.day>0?I2.day:'',...mp,(R2.mp||[]).reduce((a,b)=>a+(+b||0),0),R2.cuaca||'',R2.jam||JK(d2),J?J.h:'',J?J.x:'',NV(R2.lti),NV(R2.p3k),R2.note||'',
+          Object.keys(R2.vol||{}).map(i=>(S.work[i]||{}).item+' '+num(R2.vol[i])+' '+((S.work[i]||{}).unit||'')).join('; ')]});
+      out.push(["'Riwayat'!A3:U302",pad(RH,300,21),DX])}}
+  {const d0=dn(S.work[0]&&S.work[0].s);if(d0!=null&&(L.v||1)>=2&&I.dbMH){const D=k=>(S.daily||{})[ds(d0+k)];
+    out.push(["'Manhours'!D12:J12",[Array.from({length:7},(_,k)=>{const R=D(k),J=R&&jamEff(R,d0+k);return R&&R.mp&&J&&J.x?J.x:''})],I.dbMH]);
+    out.push(["'Manhours'!D50:J51",['lti','p3k'].map(f=>Array.from({length:7},(_,k)=>{const R=D(k);return R&&R[f]!==''&&R[f]!=null?+R[f]:''})),I.dbMH])}}
   {const d0=dn(S.work[0]&&S.work[0].s);if(d0!=null&&(L.v||1)>=2)out.push(["'Manpower Plan'!D17:J24",MPR.map((_,i)=>Array.from({length:7},(_,k)=>{const R=(S.daily||{})[ds(d0+k)],v=R&&R.mp?R.mp[i]:'';return v===''||v==null?'':+v})),I.dbMP||undefined])}
   if(S.punch.length>CAP.punch)warn.push('punch >'+CAP.punch);
   const PB="'Punch List'!",PX=I.dbPunch||undefined,NS='(foto di aplikasi – belum sinkron)';
@@ -751,7 +789,8 @@ async function uploadPhotos(){const I=S.info,code=(I.code||'PRJ');let n=0;
     if(!d.fotoUrl){const f=await dayFolder(d.date||ds(todayN()));if(f){await setUp(data,'foto','fotoUrl',await upPhoto(data,f,nm));n++}}}
   return n}
 async function pushDB(merged){if(!dbOn())return;if(syncing){syncQ=true;return}syncing=true;clearTimeout(syncT);const sid=S.info.dbSheet;
-  try{if(!merged){setSync('Mengecek data di Drive…','');const R=await remoteState(sid);if(R&&R.rrev>(S.syncedRev||0)&&R.rrev!==S.updatedAt)mergeRemote(R.o,R.rrev)}
+  try{if(!merged){setSync('Mengecek data di Drive…','');const R=await remoteState(sid);if(R&&R.rrev>(S.syncedRev||0)&&R.rrev!==S.updatedAt)mergeRemote(R.o,R.rrev);else if(R)keepLists(R.o)}
+    try{await sheetProcDates(sid)}catch(e){console.warn('tanggal pengadaan dari sheet',e)}
     const rev=S.updatedAt||Date.now();setSync('Menyimpan ke Drive…','');const nf=await uploadPhotos();const {out,warn,imgs}=sheetData();
     const js=appJson(),ch=[];for(let i=0;i<js.length;i+=40000)ch.push([js.slice(i,i+40000),i?'':String(rev)]);
     if(ch.length>APPROWS)throw {message:'data aplikasi terlalu besar'};while(ch.length<APPROWS)ch.push(['','']);
@@ -773,6 +812,21 @@ function mergeRemote(o,rrev){fix(o);const L=S,keepInfo=Object.assign({},L.info);
   o.info=Object.assign({},o.info);Object.keys(keepInfo).filter(k=>/^db|^logo$/.test(k)).forEach(k=>{if(!o.info[k])o.info[k]=keepInfo[k]});
   if(L.info.dbItemF)o.info.dbItemF=Object.assign({},L.info.dbItemF,o.info.dbItemF||{});if(L.info.dbDayF)o.info.dbDayF=Object.assign({},L.info.dbDayF,o.info.dbDayF||{});
   o.id=L.id;o.syncedRev=rrev;o.updatedAt=Date.now();DB.projects[DB.cur]=o;S=o;rW=wrW=null;save();renderAll()}
+// Tanggal PO/DP/Ready/On Site yang diketik langsung di sheet Procurement Progress (kolom U–X) ikut masuk ke aplikasi
+const BLN2={jan:0,feb:1,mar:2,apr:3,mei:4,may:4,jun:5,jul:6,agu:7,agt:7,aug:7,sep:8,okt:9,oct:9,nov:10,des:11,dec:11};
+function parseTgl(t){t=String(t||'').trim();if(!t)return '';let m=/^(\d{1,2})[-\s/]([A-Za-z]{3})[A-Za-z]*[-\s/](\d{2,4})$/.exec(t);
+  if(m&&BLN2[m[2].toLowerCase()]!=null){const y=+m[3]<100?2000+ +m[3]:+m[3];return ds(Date.UTC(y,BLN2[m[2].toLowerCase()],+m[1])/864e5)}
+  m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t);if(m)return ds(Date.UTC(+m[3],+m[2]-1,+m[1])/864e5);m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(t);return m?t:''}
+async function sheetProcDates(sid){const L=S.info.ssb||window.PR_SSB;if(!L||!(L.v>=2))return;const p0=L.ppFirst||3,pe=p0+L.nProc-1;
+  const v=vals(await call(SH,'get_values',{spreadsheetId:sid,range:"'Procurement Progress'!U"+p0+':X'+pe}));let n=0;
+  v.forEach((r,k)=>{const p=S.proc[k];if(!p||!r)return;['po','dp','rd','os'].forEach((f,j)=>{const d=parseTgl(r[j]);if(d&&!p[f]){p[f]=d;n++}})});
+  if(n){S.updatedAt=Date.now();save();renderAll()}return n}
+// Pengaman data: temuan punch list, transaksi kas, dokumentasi dan daily report yang ada di Drive tidak ikut terhapus
+// kecuali pengguna benar-benar menekan Hapus di perangkat ini.
+function keepLists(o){if(!o)return;let n=0;const del=S.delOk||{};
+  ['punch','kas','dok'].forEach(k=>{const a=S[k]||[],b=o[k]||[];if(b.length>a.length&&!(del[k]>(S.syncedRev||0))){S[k]=a.concat(b.slice(a.length));n+=b.length-a.length}});
+  Object.keys(o.daily||{}).forEach(d=>{if(!(S.daily||{})[d]){S.daily=S.daily||{};S.daily[d]=o.daily[d];n++}});
+  if(n){save();renderAll();console.warn('keepLists: '+n+' data dari Drive dipertahankan')}return n}
 async function remoteState(sid){const v=vals(await call(SH,'get_values',{spreadsheetId:sid,range:'_app!A1:B'+APPROWS})).filter(r=>r&&r[0]);
   if(!v.length||!v[0][0])return null;return {rrev:+(v[0][1]||0),o:JSON.parse(v.map(r=>r[0]||'').join(''))}}
 async function pullDB(force){if(!dbOn()||syncing)return;lastPull=Date.now();const sid=S.info.dbSheet;
@@ -787,7 +841,7 @@ async function pullDB(force){if(!dbOn()||syncing)return;lastPull=Date.now();cons
       DB.projects[DB.cur]=o;S=o;rW=wrW=null;save();renderAll();setSync('Data terbaru dari Drive dimuat · '+jam(),'ok')}
     else if(lrev>rrev||unsynced())pushDB();else setSync('Sinkron dengan S-Curve Drive · '+jam(),'ok')}
   catch(e){setSync(errTxt(e),'err')}}
-function renderDB(){const I=S.info,F=[['dbSheet','ID file S-Curve (Google Sheet)'],['dbKas','ID file Kas Lapangan (Google Sheet)'],['dbDaily','ID file Daily Report (Google Sheet)'],['dbPunch','ID file Punch List (Google Sheet)'],['dbMP','ID file Manpower Plan (Google Sheet)'],['dbMH','ID file Perhitungan Manhours (Google Sheet)'],['dbDay','ID folder Dokumentasi Harian'],['dbItem','ID folder Dokumentasi per Item'],['dbNota','ID folder foto nota'],['dbPunchB','ID folder punch BEFORE'],['dbPunchA','ID folder punch AFTER']];
+function renderDB(){const I=S.info,F=[['dbSheet','ID file S-Curve (Google Sheet)'],['dbKas','ID file Kas Lapangan (Google Sheet)'],['dbDaily','ID file Daily Report (Google Sheet)'],['dbPunch','ID file Punch List (Google Sheet)'],['dbMP','ID file Manpower Plan (Google Sheet)'],['dbMH','ID file Perhitungan Manhours (Google Sheet)'],['dbWeekly','ID folder Weekly Report'],['dbDay','ID folder Dokumentasi Harian'],['dbItem','ID folder Dokumentasi per Item'],['dbNota','ID folder foto nota'],['dbPunchB','ID folder punch BEFORE'],['dbPunchA','ID folder punch AFTER']];
   if(!$('dbForm').innerHTML)$('dbForm').innerHTML=F.map(f=>`<label>${f[1]}<input data-db="${f[0]}" autocomplete="off" spellcheck="false"></label>`).join('')+
     `<div style="grid-column:1/-1"><span class="muted" style="font-size:14px">Logo untuk cap foto</span><div class="row" style="margin-top:4px"><span id="lgPv"></span><label class="pri" style="display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:10px;background:var(--or);color:#1b1206;font-weight:600;cursor:pointer">Ganti logo<input type="file" accept="image/${'*'}" id="lgIn" style="display:none"></label></div></div>`;
   F.forEach(f=>{const el=$('dbForm').querySelector(`[data-db="${f[0]}"]`);if(document.activeElement!==el)el.value=I[f[0]]||''});
@@ -880,7 +934,7 @@ var D={
 'Status':'Status','Total':'Total','Volume':'Volume','Qty':'Qty','Vendor':'Vendor','PIC':'PIC','Rapi':'Rapi','Solar':'Solar','Data Drive lebih baru — digabung dengan isian di perangkat ini…':'Drive data is newer — merging with entries on this device…','Mengecek data di Drive…':'Checking data in Drive…','Menunggu simpan ke Drive…':'Waiting to save to Drive…','Menyimpan data ke S-Curve Drive…':'Saving data to the S-Curve in Drive…','Menyimpan ke Drive…':'Saving to Drive…',
 'Daily report disalin — tinggal tempel ke WhatsApp.':'Daily report copied — just paste it into WhatsApp.','Pilih “Simpan sebagai PDF” pada jendela cetak.':'Choose “Save as PDF” in the print dialog.','Ringkasan disalin — tinggal tempel ke WhatsApp/email.':'Summary copied — just paste it into WhatsApp/email.',
 'Data disalin. Tempel di kolom “Pulihkan” pada perangkat lain.':'Data copied. Paste it into the “Restore” field on the other device.','Data tidak valid — pastikan file/teks berasal dari tombol cadangan ProyekRapi.':'Invalid data — make sure the file/text comes from the ProyekRapi backup button.','Proyek contoh ditambahkan.':'Sample project added.','Proyek diduplikasi.':'Project duplicated.','Proyek dihapus.':'Project deleted.','Proyek kosong dibuat. Isi data di tab Proyek.':'Blank project created. Fill in the data in the Project tab.','Salin teks di kolom bawah secara manual.':'Copy the text in the field below manually.','Semua proyek dari cadangan dimuat.':'All projects from the backup loaded.','Unduhan tidak tersedia di sini — gunakan “Salin data”.':'Download not available here — use “Copy data”.',
-'Masukkan PIN aplikasi ProyekRapi':'Enter the ProyekRapi app PIN','Pengawas Scaffolding':'Scaffolding Supervisor','Sat':'Unit','(terpisah) di Google Drive (beberapa detik setelah Simpan). Foto dokumentasi, nota, dan punch list diberi cap tanggal-jam + logo, lalu diunggah ke folder masing-masing. Buka aplikasi di HP atau laptop lain — data terbaru diambil dari Drive.':'(separate) in Google Drive (a few seconds after Save). Documentation, receipt and punch list photos are stamped with date-time + logo, then uploaded to their folders. Open the app on another phone or laptop — the latest data is fetched from Drive.','Bahasa':'Language','Pantau':'Monitor','Isi dari lapangan':'Field input','Data S-Curve':'S-Curve data','Lainnya':'Other','(foto di aplikasi – belum sinkron)':'(photo in app – not synced yet)','belum ada':'missing','Akses Google untuk aplikasi ini belum diizinkan.':'Google access for this app has not been allowed yet.','Ambil / pilih foto':'Take / choose photo','Belum ada foto.':'No photo yet.','Belum ada logo':'No logo yet','Belum sinkron':'Not synced','Cetak tidak tersedia di sini. Buka file aplikasi langsung di browser (Chrome/Edge/Safari) untuk mencetak atau menyimpan PDF.':'Printing is not available here. Open the app file directly in a browser (Chrome/Edge/Safari) to print or save as PDF.','Google Sheets / Google Drive belum tersambung di akun Claude ini.':'Google Sheets / Google Drive is not connected in this Claude account.','Google sedang tidak merespons — data aman di perangkat, coba lagi nanti.':'Google is not responding — data is safe on this device, try again later.','Hapus foto':'Delete photo','ID file Kas Lapangan belum diisi':'Petty Cash file ID not filled in','Isi ID file S-Curve (Google Sheet) untuk mengaktifkan database Drive.':'Fill in the S-Curve file ID (Google Sheet) to enable the Drive database.','Isian sebelumnya dipulihkan (aplikasi sempat tertutup saat membuka kamera). Periksa lalu tekan Simpan.':'Previous entries restored (the app closed while opening the camera). Check them, then press Save.','Jadwal siap — isi Tanggal update di tab Proyek dan realisasi untuk mulai memantau':'Schedule ready — fill in the update date in the Project tab and the actuals to start monitoring','Koneksi Google tidak tersedia di tampilan ini.':'Google connection is not available in this view.','Memuat data dari Drive…':'Loading data from Drive…','PIN salah — tekan “Simpan ke Drive sekarang” untuk mencoba lagi.':'Wrong PIN — press “Save to Drive now” to try again.','Pengadaan terlambat':'Late procurement','Penyimpanan perangkat penuh. Buat cadangan, lalu hapus foto lama atau temuan yang sudah tidak diperlukan.':'Device storage is full. Make a backup, then delete old photos or findings you no longer need.','Perlu izin akses Google — tekan “Simpan ke Drive sekarang”.':'Google access permission needed — press “Save to Drive now”.','Tiba terlambat':'Arrived late','Tidak ada koneksi internet':'No internet connection','Tidak ada temuan.':'No findings.','Pekerjaan terlambat':'Late work','tata letak S-Curve belum ada':'S-Curve layout missing'
+'Masukkan PIN aplikasi ProyekRapi':'Enter the ProyekRapi app PIN','Pengawas Scaffolding':'Scaffolding Supervisor','Sat':'Unit','(terpisah) di Google Drive (beberapa detik setelah Simpan). Foto dokumentasi, nota, dan punch list diberi cap tanggal-jam + logo, lalu diunggah ke folder masing-masing. Buka aplikasi di HP atau laptop lain — data terbaru diambil dari Drive.':'(separate) in Google Drive (a few seconds after Save). Documentation, receipt and punch list photos are stamped with date-time + logo, then uploaded to their folders. Open the app on another phone or laptop — the latest data is fetched from Drive.','Bahasa':'Language','K3 / Safety':'HSE / Safety','Kecelakaan kerja (LTI)':'Lost time injury (LTI)','Kejadian P3K':'First aid cases','Simpan ke Drive':'Save to Drive','ID folder Weekly Report':'Weekly Report folder ID','Pengadaan tiba terlambat':'Procurement arrived late','Format jam: 08.00 - 16.00 WIB':'Hour format: 08.00 - 16.00 WIB','Menyimpan Weekly Report ke Drive…':'Saving Weekly Report to Drive…','Isi ID folder Weekly Report di menu Data dan aktifkan Drive.':'Fill in the Weekly Report folder ID in the Data menu and enable Drive.','Tanggal update laporan (kosongkan = otomatis hari ini)':'Report update date (leave empty = today)','Isian tanggal terakhir tersimpan ke sheet Daily Report; semua tanggal tersimpan di sheet Riwayat. Volume “hari ini” otomatis dijumlahkan ke Realisasi Mingguan, jam kerja & K3 masuk ke Perhitungan Manhours.':'The latest date is saved to the Daily Report sheet; all dates are kept in the Riwayat (history) sheet. “Today” volumes add up automatically into Weekly Actuals; working hours & HSE go to the Manhours file.','Pantau':'Monitor','Isi dari lapangan':'Field input','Data S-Curve':'S-Curve data','Lainnya':'Other','(foto di aplikasi – belum sinkron)':'(photo in app – not synced yet)','belum ada':'missing','Akses Google untuk aplikasi ini belum diizinkan.':'Google access for this app has not been allowed yet.','Ambil / pilih foto':'Take / choose photo','Belum ada foto.':'No photo yet.','Belum ada logo':'No logo yet','Belum sinkron':'Not synced','Cetak tidak tersedia di sini. Buka file aplikasi langsung di browser (Chrome/Edge/Safari) untuk mencetak atau menyimpan PDF.':'Printing is not available here. Open the app file directly in a browser (Chrome/Edge/Safari) to print or save as PDF.','Google Sheets / Google Drive belum tersambung di akun Claude ini.':'Google Sheets / Google Drive is not connected in this Claude account.','Google sedang tidak merespons — data aman di perangkat, coba lagi nanti.':'Google is not responding — data is safe on this device, try again later.','Hapus foto':'Delete photo','ID file Kas Lapangan belum diisi':'Petty Cash file ID not filled in','Isi ID file S-Curve (Google Sheet) untuk mengaktifkan database Drive.':'Fill in the S-Curve file ID (Google Sheet) to enable the Drive database.','Isian sebelumnya dipulihkan (aplikasi sempat tertutup saat membuka kamera). Periksa lalu tekan Simpan.':'Previous entries restored (the app closed while opening the camera). Check them, then press Save.','Jadwal siap — isi Tanggal update di tab Proyek dan realisasi untuk mulai memantau':'Schedule ready — fill in the update date in the Project tab and the actuals to start monitoring','Koneksi Google tidak tersedia di tampilan ini.':'Google connection is not available in this view.','Memuat data dari Drive…':'Loading data from Drive…','PIN salah — tekan “Simpan ke Drive sekarang” untuk mencoba lagi.':'Wrong PIN — press “Save to Drive now” to try again.','Pengadaan terlambat':'Late procurement','Penyimpanan perangkat penuh. Buat cadangan, lalu hapus foto lama atau temuan yang sudah tidak diperlukan.':'Device storage is full. Make a backup, then delete old photos or findings you no longer need.','Perlu izin akses Google — tekan “Simpan ke Drive sekarang”.':'Google access permission needed — press “Save to Drive now”.','Tiba terlambat':'Arrived late','Tidak ada koneksi internet':'No internet connection','Tidak ada temuan.':'No findings.','Pekerjaan terlambat':'Late work','tata letak S-Curve belum ada':'S-Curve layout missing'
 };
 var R=[
 [/^Aktual (\S+) vs rencana (\S+) · selesai rencana (.+?)( · lewat (\d+) hari)?$/,function(m){return 'Actual '+m[1]+' vs plan '+m[2]+' · planned finish '+m[3]+(m[5]?' · '+m[5]+' days overdue':'')}],
@@ -893,7 +947,7 @@ var R=[
 [/^Minggu (W\d+) — tertinggal (\S+) dari rencana$/,'Week $1 — $2 behind plan'],[/^Minggu (W\d+) — lebih cepat (\S+) dari rencana$/,'Week $1 — $2 ahead of plan'],[/^Minggu (W\d+)$/,'Week $1'],
 [/^Pekerjaan terlambat \((\d+)\)$/,'Late work ($1)'],[/^Pengadaan terlambat \((\d+)\)$/,'Late procurement ($1)'],[/^Belum mulai \(H-(\d+)\)$/,'Not started (D-$1)'],[/^Hari ke-(\d+)$/,'Day $1'],
 [/^(\S+) · volume ([\d.,]+) · s\.d\. minggu lalu ([\d.,]+) · rencana minggu ini ([\d.,]+)$/,'$1 · volume $2 · to last week $3 · planned this week $4'],
-[/^Saldo (.+)$/,'Balance $1'],[/^A\. Pengadaan · (.+)$/,'A. Procurement · $1'],[/^B\. Pekerjaan · (.+)$/,'B. Construction · $1'],[/(Rp[\d.,]+) jt\b/g,'$1 mn'],[/^(\d+) modul$/,'$1 modules'],[/^([\d.,]+) tahun$/,'$1 years'],[/kWh\/bln/g,'kWh/mo'],
+[/^Saldo (.+)$/,'Balance $1'],[/^Hari ini \((.+)\)$/,'Today ($1)'],[/^total (.+)$/,'total $1'],[/^Jam efektif ([\d.,]+) jam \(normal (\d+) jam( · lembur ([\d.,]+) jam)?( · kurang ([\d.,]+) jam)?\)$/,function(m){return 'Effective '+m[1]+' h (normal '+m[2]+' h'+(m[4]?' · overtime '+m[4]+' h':'')+(m[6]?' · short '+m[6]+' h':'')+')'}],[/^Tersimpan di folder Weekly Report: (.+)$/,'Saved to the Weekly Report folder: $1'],[/^Gagal menyimpan: (.+)$/,'Save failed: $1'],[/^A\. Pengadaan · (.+)$/,'A. Procurement · $1'],[/^B\. Pekerjaan · (.+)$/,'B. Construction · $1'],[/(Rp[\d.,]+) jt\b/g,'$1 mn'],[/^(\d+) modul$/,'$1 modules'],[/^([\d.,]+) tahun$/,'$1 years'],[/kWh\/bln/g,'kWh/mo'],
 [/^Tersimpan di S-Curve Drive · (.+)$/,'Saved to S-Curve in Drive · $1'],[/^Data terbaru dari Drive dimuat · (.+)$/,'Latest data loaded from Drive · $1'],[/^Sinkron dengan S-Curve Drive · (.+)$/,'Synced with S-Curve in Drive · $1'],[/^Gagal sinkron ke Drive: (.+)$/,'Drive sync failed: $1'],
 [/ foto diunggah/,' photos uploaded'],[/ · coba lagi otomatis…/,' · retrying automatically…'],[/^File diunduh: (.+)$/,'File downloaded: $1'],[/^(\d+) temuan overdue$/,'$1 overdue findings'],[/^Belum bisa Closed — lengkapi (.+)\.$/,function(m){return 'Cannot close yet — complete '+m[1].replace(/foto AFTER/g,'AFTER photo').replace(/foto BEFORE/g,'BEFORE photo').replace(/tanggal closed/g,'closed date')+'.'}],[/^(\d+) pengeluaran belum ada nota$/,'$1 expenses without receipt'],[/^(\d+) temuan Closed tanpa foto before\/after lengkap$/,'$1 findings Closed without complete before/after photos'],[/^Proyek “(.+)” diperbarui dari cadangan\.$/,'Project “$1” updated from backup.']
 ];
