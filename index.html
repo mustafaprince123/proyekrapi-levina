@@ -218,7 +218,7 @@ tr.sec td{background:color-mix(in srgb,var(--or) 25%,transparent);font-weight:70
 </style>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true"><h3 id="dlgT"></h3><div class="form" id="dlgF"></div><div class="acts"><button id="dlgDel" class="noprint" style="margin-right:auto;color:var(--red)">Hapus</button><button id="dlgX">Batal</button><button class="pri" id="dlgOk">Simpan</button></div></div></div>
 
-<script>window.PR_REMOTE='1tyYdHhW-17VTb0TQLFlbKF8kxQlp-toSWb6Mbz0OjsY';window.PR_KAS='1TbSMnQ_8msDfHkCL3CCJfgxAnfMRqo9fZnNR9Eo90mY';</script>
+<script>window.PR_SSB={"v":1,"fsP0":12,"fsT":43,"cp":{"0":6,"1":8,"2":10,"3":11,"4":12,"6":14,"7":15,"5":17,"8":19,"9":20,"10":21,"11":22,"12":23,"13":25,"14":27},"cpLast":27,"ppFirst":3,"wpP0":19,"wpI0":33,"nProc":8,"nWork":15,"weeks":39,"cats":[["Preparation",[0]],["Civil Work (Ballast)",[1]],["Mounting System Installation",[2,3,4]],["PV Module Installation",[6,7]],["Grounding System Installation",[5]],["Balance of System Installation",[8,9,10,11,12]],["Pre-Com and Commissioning",[13]],["Permit & Documents (NIDI / SLO)",[14]]]};window.PR_REMOTE='1tyYdHhW-17VTb0TQLFlbKF8kxQlp-toSWb6Mbz0OjsY';window.PR_KAS='1TbSMnQ_8msDfHkCL3CCJfgxAnfMRqo9fZnNR9Eo90mY';</script>
 <script>
 {
 const KEY='proyekrapi-solar-v1', NW=52;
@@ -599,16 +599,31 @@ const vals=p=>(p&&(p.values||(p.content&&p.content.values)))||[];
 const jam=()=>new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
 const SD=x=>{const n=dn(x);return n==null?'':n+25569};const NV=x=>(x===''||x==null||isNaN(+x))?'':+x;
 const pad=(rows,n,w)=>{const r=rows.slice(0,n);while(r.length<n)r.push(Array(w).fill(''));return r};
-function sheetData(){const I=S.info,out=[],warn=[];
-  out.push(["'Info Proyek'!B5:B18",[I.name,I.client,I.consultant,I.code,I.loc,NV(I.kwp),SD(I.start),SD(I.finish),NV(I.budget),I.contractor,I.prepared,I.checked,SD(I.update),NV(I.wProc)].map(v=>[v??''])]);
-  out.push(["Pengadaan!L8:O8",[S.ms.map(x=>+x||0)]]);
-  if(S.proc.length>CAP.proc)warn.push('pengadaan >'+CAP.proc);
-  out.push(["Pengadaan!B12:G26",pad(S.proc.map(p=>[p.item||'',NV(p.qty),p.unit||'',p.brand||'',p.vendor||'',NV(p.value)]),CAP.proc,6)]);
-  out.push(["Pengadaan!J12:O26",pad(S.proc.map(p=>[SD(p.ps),SD(p.pa),SD(p.po),SD(p.dp),SD(p.rd),SD(p.os)]),CAP.proc,6)]);
-  if(S.work.length>CAP.work)warn.push('item pekerjaan >'+CAP.work);
-  out.push(["'Item Pekerjaan'!B12:F46",pad(S.work.map(w=>[w.group||'',w.item||'',w.unit||'',NV(w.vol),NV(w.value)]),CAP.work,5)]);
-  out.push(["'Item Pekerjaan'!I12:J46",pad(S.work.map(w=>[SD(w.s),SD(w.f)]),CAP.work,2)]);
-  out.push(["'Realisasi Mingguan'!G12:BF46",pad(S.work.map(w=>{const r=[];for(let j=1;j<=CAP.weeks;j++)r.push(w.real&&w.real[j]!=null&&+w.real[j]?+w.real[j]:'');return r}),CAP.work,CAP.weeks)]);
+function sheetData(){const I=S.info,out=[],warn=[];const L=I.ssb||window.PR_SSB;
+  const FS="'Full S Curve + Original Plan'",CP="'Construction Progress'",PP="'Procurement Progress'",WP="'Work Percentage'";
+  if(!L){warn.push('tata letak S-Curve belum ada');return {out,warn}}
+  out.push([FS+'!E2',[[String(I.client||I.name||'').toUpperCase()]]]);
+  out.push([FS+'!N2:N6',[[I.client||''],[I.consultant||''],[I.code||''],[I.contractor||''],[SD(I.update)||SD(ds(todayN()))]]]);
+  out.push([FS+'!C'+L.fsP0,[[NV(I.wProc)]]]);
+  const np=Math.min(S.proc.length,L.nProc),p0=L.ppFirst,pe=p0+L.nProc-1,f0=L.fsP0,fe=f0+L.nProc-1,w0=L.wpP0;
+  if(S.proc.length>L.nProc)warn.push('pengadaan >'+L.nProc+' (baris S-Curve)');
+  const PR=[...Array(L.nProc)].map((_,k)=>S.proc[k]||{});const DN=v=>v?'Done':'Not Yet';
+  out.push([PP+'!B'+p0+':D'+pe,PR.map(p=>[p.item||'',NV(p.qty),p.unit||''])]);
+  out.push([PP+'!F'+p0+':G'+pe,PR.map(p=>[p.brand||'',p.vendor||''])]);
+  out.push([PP+'!H'+p0+':P'+pe,PR.map((p,k)=>{const r=p0+k;return [DN(p.po),`=IF(H${r}="Done",1,0)`,DN(p.dp),`=IF(J${r}="Done",1,0)`,DN(p.rd),`=IF(L${r}="Done",1,0)`,DN(p.os),`=IF(N${r}="Done",1,0)`,SD(p.pa)]})]);
+  out.push([PP+'!R'+p0+':R'+pe,PR.map(p=>[p.note||''])]);
+  out.push([PP+'!T'+p0+':X'+pe,PR.map(p=>[SD(p.ps),SD(p.po),SD(p.dp),SD(p.rd),SD(p.os)])]);
+  out.push([FS+'!H'+f0+':H'+fe,PR.map(p=>[SD(p.ps)])]);out.push([FS+'!J'+f0+':J'+fe,PR.map(p=>[SD(p.pa)])]);
+  out.push([WP+'!F'+w0+':F'+(w0+L.nProc-1),PR.map(p=>[NV(p.value)])]);
+  if(S.work.length>L.nWork)warn.push('item pekerjaan >'+L.nWork+' (baris S-Curve)');
+  out.push([WP+'!F'+L.wpI0+':F'+(L.wpI0+L.nWork-1),[...Array(L.nWork)].map((_,k)=>[NV((S.work[k]||{}).value)])]);
+  const WL=n=>{let s='';n+=25;while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
+  const lastW=WL(L.weeks-1);
+  for(let k=0;k<L.nWork;k++){const w=S.work[k]||{},r=L.cp[k];if(!r)continue;const vol=+w.vol||0;
+    let cum=0;const wk=[];for(let j=1;j<=L.weeks;j++){const q=w.real&&w.real[j]!=null?+w.real[j]||0:0;cum+=q;wk.push(q&&vol?q/vol:'')}
+    out.push([CP+'!B'+r+':E'+r,[[w.item||'',NV(w.vol),w.unit||'',vol?cum:0]]]);
+    out.push([CP+'!Q'+r+':R'+r,[[SD(w.s),SD(w.f)]]]);
+    out.push([CP+'!Y'+r+':'+lastW+r,[wk]])}
   if(S.punch.length>CAP.punch)warn.push('punch >'+CAP.punch);
   out.push(["'Punch List'!B12:M311",pad(S.punch.map(p=>[SD(p.date),p.area||'',p.cat||'',p.desc||'',p.prio||'',p.pic||'',SD(p.due),p.status||'',SD(p.closed),p.beforeUrl||(p.before?'(foto di aplikasi – belum sinkron)':''),p.afterUrl||(p.after?'(foto di aplikasi – belum sinkron)':''),p.note||'']),CAP.punch,12)]);
   if(S.kas.length>CAP.kas)warn.push('kas >'+CAP.kas);
