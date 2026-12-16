@@ -488,11 +488,10 @@ $('drDate').onchange=e=>{drD=e.target.value||ds(todayN());renderHarian(model())}
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.dr==null||!drD)return;const R=S.daily[drD]=S.daily[drD]||{};const k=t.dataset.dr;
   if(k.startsWith('mp')){R.mp=R.mp||[];R.mp[+k.slice(2)]=t.value===''?'':Math.max(0,+t.value)}else if(k==='lti'||k==='p3k')R[k]=t.value===''?'':Math.max(0,+t.value);else R[k]=t.value;dirty();save();renderHarian(model())});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.dv==null||!drD)return;const i=+t.dataset.dv,R=S.daily[drD]=S.daily[drD]||{};R.vol=R.vol||{};
-  const v=t.value===''?null:Math.max(0,+t.value);if(v==null||v===0)delete R.vol[i];else R.vol[i]=v;syncDayVol(i,dn(drD));dirty();save();renderAll()});
-// volume harian -> realisasi mingguan (jumlah volume harian di minggu yang sama)
-function syncDayVol(i,d){const st=dn(S.info.start),w=S.work[i];if(st==null||!w||d==null)return;const wk=Math.floor((d-st)/7)+1;let t=0,any=false;
-  Object.keys(S.daily||{}).forEach(k=>{const x=dn(k),V=(S.daily[k].vol||{})[i];if(x!=null&&Math.floor((x-st)/7)+1===wk&&V!=null){t+=+V||0;any=true}});
-  w.real=w.real||{};if(any&&t>0)w.real[wk]=t;else delete w.real[wk]}
+  const old=+R.vol[i]||0,v=t.value===''?null:Math.max(0,+t.value);if(v==null||v===0)delete R.vol[i];else R.vol[i]=v;syncDayVol(i,dn(drD),(+v||0)-old);dirty();save();renderAll()});
+// volume harian -> realisasi mingguan: selisihnya ditambahkan ke realisasi minggu itu (isian mingguan yang sudah ada tetap dihitung)
+function syncDayVol(i,d,delta){const st=dn(S.info.start),w=S.work[i];if(st==null||!w||d==null||!delta)return;const wk=Math.floor((d-st)/7)+1;
+  w.real=w.real||{};const v=Math.max(0,(+w.real[wk]||0)+delta);if(v>0)w.real[wk]=Math.round(v*1000)/1000;else delete w.real[wk]}
 // jam efektif dari teks "08.00 - 18.00": dikurangi istirahat 1 jam bila lebih dari 5 jam
 function jamEff(R,d){const m=/(\d{1,2})[.:](\d{2})\s*[-–]\s*(\d{1,2})[.:](\d{2})/.exec((R&&R.jam)||JK(d));if(!m)return null;
   let h=(+m[3]+m[4]/60)-(+m[1]+m[2]/60);if(h<=0)return null;if(h>5)h-=1;const n=JK(d).indexOf('14.00')>0?5:7;return {h:Math.round(h*100)/100,n,x:Math.round((h-n)*100)/100}}
