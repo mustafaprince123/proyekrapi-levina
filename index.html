@@ -701,9 +701,10 @@ function sheetData(){const I=S.info,out=[],warn=[];const L=I.ssb||window.PR_SSB;
     let cum=0;const wk=[];for(let j=1;j<=L.weeks;j++){const q=w.real&&w.real[j]!=null?+w.real[j]||0:0;cum+=q;wk.push(q&&vol?q/vol:'')}
     out.push([CP+'!B'+r+':E'+r,[[w.item||'',NV(w.vol),w.unit||'',vol?cum:0]]]);if((L.v||1)>=2)out.push([CP+'!I'+r,[[NV(w.mp)]]]);
     {const DC=L.cpDate||'Q',DC2=String.fromCharCode(DC.charCodeAt(0)+1);out.push([CP+'!'+DC+r+':'+DC2+r,[[SD(w.s),SD(w.f)]]])}
-    out.push([CP+'!Y'+r+':'+lastW+r,[wk]])}
+    out.push([CP+'!'+WL(0)+r+':'+lastW+r,[wk]])}
   {const DR="'Daily Report'",ks=Object.keys(S.daily||{}).filter(k=>dn(k)!=null).sort(),tk=ds(todayN()),k=[...ks].reverse().find(x=>x<=tk)||ks[ks.length-1];
     if(k&&(L.v||1)>=2){const R=S.daily[k]||{};out.push([DR+'!D4',[[SD(k)]]]);out.push([DR+'!D8:D15',MPR.map((_,i)=>[NV((R.mp||[])[i])])]);out.push([DR+'!B18:D18',[[R.cuaca||'Cerah',':',R.jam||'08.00 - 18.00 WIB']]])}}
+  {const d0=dn(S.work[0]&&S.work[0].s);if(d0!=null&&(L.v||1)>=2)out.push(["'Manpower Plan'!D17:J24",MPR.map((_,i)=>Array.from({length:7},(_,k)=>{const R=(S.daily||{})[ds(d0+k)],v=R&&R.mp?R.mp[i]:'';return v===''||v==null?'':+v}))])}
   if(S.punch.length>CAP.punch)warn.push('punch >'+CAP.punch);
   const PB="'Punch List'!",NS='(foto di aplikasi – belum sinkron)';
   out.push([PB+'B12:J311',pad(S.punch.map(p=>[SD(p.date),p.area||'',p.cat||'',p.desc||'',p.prio||'',p.pic||'',SD(p.due),p.status||'',SD(p.closed)]),CAP.punch,9)]);
@@ -741,8 +742,9 @@ async function uploadPhotos(){const I=S.info,code=(I.code||'PRJ');let n=0;
     if(needItem&&!d.fotoItemUrl){const f=await itemFolder(d.item);if(f){const u=await upPhoto(data,f,nm);S.dok.forEach(o=>{if(o.foto===data&&!o.fotoItemUrl)o.fotoItemUrl=u});n++;save()}}
     if(!d.fotoUrl){const f=await dayFolder(d.date||ds(todayN()));if(f){await setUp(data,'foto','fotoUrl',await upPhoto(data,f,nm));n++}}}
   return n}
-async function pushDB(){if(!dbOn())return;if(syncing){syncQ=true;return}syncing=true;clearTimeout(syncT);const sid=S.info.dbSheet,rev=S.updatedAt||Date.now();
-  try{setSync('Menyimpan ke Drive…','');const nf=await uploadPhotos();const {out,warn,imgs}=sheetData();
+async function pushDB(merged){if(!dbOn())return;if(syncing){syncQ=true;return}syncing=true;clearTimeout(syncT);const sid=S.info.dbSheet;
+  try{if(!merged){setSync('Mengecek data di Drive…','');const R=await remoteState(sid);if(R&&R.rrev>(S.syncedRev||0)&&R.rrev!==S.updatedAt)mergeRemote(R.o,R.rrev)}
+    const rev=S.updatedAt||Date.now();setSync('Menyimpan ke Drive…','');const nf=await uploadPhotos();const {out,warn,imgs}=sheetData();
     const js=appJson(),ch=[];for(let i=0;i<js.length;i+=40000)ch.push([js.slice(i,i+40000),i?'':String(rev)]);
     if(ch.length>APPROWS)throw {message:'data aplikasi terlalu besar'};while(ch.length<APPROWS)ch.push(['','']);
     const ops=out.map(([rg,v,sx])=>({tool:'update_values',input:{spreadsheetId:sx||sid,range:rg,values:v}}));
@@ -754,10 +756,22 @@ async function pushDB(){if(!dbOn())return;if(syncing){syncQ=true;return}syncing=
   catch(e){const left=S.syncedRev!==S.updatedAt;retryN=Math.min(retryN+1,5);setSync(errTxt(e)+(left&&e.code!=='pin'?' · coba lagi otomatis…':''),'err');
     if(left&&e.code!=='pin'){clearTimeout(syncT);syncT=setTimeout(()=>pushDB(),[0,15,30,60,120,300][retryN]*1000)}}
   finally{syncing=false;if(syncQ){syncQ=false;pushDB()}}}
+function mergeRemote(o,rrev){fix(o);const L=S,keepInfo=Object.assign({},L.info);
+  const bw=new Map(L.work.map(w=>[w.item,w]));o.work.forEach(w=>{const l=bw.get(w.item);if(!l)return;
+    if(l.real&&Object.keys(l.real).length)w.real=Object.assign({},w.real||{},l.real);if(l.mp!=null&&l.mp!=='')w.mp=l.mp});
+  const bp=new Map(L.proc.map(p=>[p.item,p]));o.proc.forEach(p=>{const l=bp.get(p.item);if(!l)return;['po','dp','rd','os','note','vendor'].forEach(k=>{if(l[k])p[k]=l[k]})});
+  const ml=(a,b)=>{a=a||[];b=b||[];return a.length>=b.length?a.slice():a.concat(b.slice(a.length))};
+  o.punch=ml(L.punch,o.punch);o.kas=ml(L.kas,o.kas);o.dok=ml(L.dok,o.dok);o.daily=Object.assign({},o.daily||{},L.daily||{});o.notes=Object.assign({},o.notes||{},L.notes||{});
+  o.info=Object.assign({},o.info);Object.keys(keepInfo).filter(k=>/^db|^logo$/.test(k)).forEach(k=>{if(!o.info[k])o.info[k]=keepInfo[k]});
+  if(L.info.dbItemF)o.info.dbItemF=Object.assign({},L.info.dbItemF,o.info.dbItemF||{});if(L.info.dbDayF)o.info.dbDayF=Object.assign({},L.info.dbDayF,o.info.dbDayF||{});
+  o.id=L.id;o.syncedRev=rrev;o.updatedAt=Date.now();DB.projects[DB.cur]=o;S=o;rW=wrW=null;save();renderAll()}
+async function remoteState(sid){const v=vals(await call(SH,'get_values',{spreadsheetId:sid,range:'_app!A1:B'+APPROWS})).filter(r=>r&&r[0]);
+  if(!v.length||!v[0][0])return null;return {rrev:+(v[0][1]||0),o:JSON.parse(v.map(r=>r[0]||'').join(''))}}
 async function pullDB(force){if(!dbOn()||syncing)return;lastPull=Date.now();const sid=S.info.dbSheet;
   try{setSync('Mengecek data di Drive…','');const v=vals(await call(SH,'get_values',{spreadsheetId:sid,range:'_app!A1:B'+APPROWS})).filter(r=>r&&r[0]);
     if(!v.length||!v[0][0]){setSync('Menyimpan data ke S-Curve Drive…','');return pushDB()}
     const rrev=+(v[0][1]||0),o=JSON.parse(v.map(r=>r[0]||'').join(''));const lrev=S.updatedAt||0;
+    if(!force&&unsynced()&&rrev>(S.syncedRev||0)&&rrev!==S.updatedAt){mergeRemote(o,rrev);setSync('Data Drive lebih baru — digabung dengan isian di perangkat ini…','');return pushDB(true)}
     if(force||(rrev>lrev&&!unsynced())){const keep={};const K=(x,u,d)=>{if(x[u]&&x[d])keep[x[u]]=x[d]};
       S.punch.forEach(p=>{K(p,'beforeUrl','before');K(p,'afterUrl','after')});S.kas.forEach(k=>K(k,'fotoUrl','foto'));S.dok.forEach(d=>K(d,'fotoUrl','foto'));
       fix(o);o.id=S.id;o.updatedAt=rrev;o.syncedRev=rrev;o.info=Object.assign({},o.info);Object.keys(S.info).filter(k=>/^db|^logo$/.test(k)).forEach(k=>{if(!o.info[k])o.info[k]=S.info[k]});
