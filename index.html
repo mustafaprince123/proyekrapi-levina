@@ -218,7 +218,7 @@ tr.sec td{background:color-mix(in srgb,var(--or) 25%,transparent);font-weight:70
 </style>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true"><h3 id="dlgT"></h3><div class="form" id="dlgF"></div><div class="acts"><button id="dlgDel" class="noprint" style="margin-right:auto;color:var(--red)">Hapus</button><button id="dlgX">Batal</button><button class="pri" id="dlgOk">Simpan</button></div></div></div>
 
-<script>window.PR_REMOTE='1tyYdHhW-17VTb0TQLFlbKF8kxQlp-toSWb6Mbz0OjsY';</script>
+<script>window.PR_REMOTE='1tyYdHhW-17VTb0TQLFlbKF8kxQlp-toSWb6Mbz0OjsY';window.PR_KAS='1TbSMnQ_8msDfHkCL3CCJfgxAnfMRqo9fZnNR9Eo90mY';</script>
 <script>
 {
 const KEY='proyekrapi-solar-v1', NW=52;
@@ -274,7 +274,7 @@ function sample(){
 }
 function blank(){const s=sample();return {id:uid(),sample:false,info:{name:'',client:'',consultant:'',code:'',loc:'',kwp:'',start:'',finish:'',budget:'',contractor:'',prepared:'',checked:'',update:ds(todayN()),wProc:0.3},ms:[0.1,0.2,0.4,0.3],proc:[],work:[],punch:[],kas:[],dok:[],kasPagu:'',notes:{},calc:s.calc}}
 const uid=()=>Math.random().toString(36).slice(2,10);
-const fix=o=>{o.id=o.id||uid();o.notes=o.notes||{};o.calc=o.calc||sample().calc;o.punch=o.punch||[];o.kas=o.kas||[];o.dok=o.dok||[];if(o.kasPagu==null)o.kasPagu='';o.proc=o.proc||[];o.work=(o.work||[]).map(w=>({...w,real:w.real||{}}));o.ms=o.ms||[.1,.2,.4,.3];return o};
+const fix=o=>{o.id=o.id||uid();if(o.info&&window.PR_KAS&&!o.info.dbKas&&o.info.dbSheet&&o.info.dbSheet===window.PR_REMOTE)o.info.dbKas=window.PR_KAS;o.notes=o.notes||{};o.calc=o.calc||sample().calc;o.punch=o.punch||[];o.kas=o.kas||[];o.dok=o.dok||[];if(o.kasPagu==null)o.kasPagu='';o.proc=o.proc||[];o.work=(o.work||[]).map(w=>({...w,real:w.real||{}}));o.ms=o.ms||[.1,.2,.4,.3];return o};
 let DB=null;
 try{DB=JSON.parse(localStorage.getItem(KEY))}catch(e){DB=null}
 if(DB&&DB.info)DB={cur:0,projects:[DB]};
@@ -673,7 +673,7 @@ function renderDB(){const I=S.info,F=[['dbSheet','ID file S-Curve (Google Sheet)
   $('dbAvail').textContent=MCP?(I.dbSheet?'':'Isi ID file S-Curve (Google Sheet) untuk mengaktifkan database Drive.'):'Sinkron Drive aktif saat aplikasi dibuka lewat link Web App (Google Apps Script) atau di Claude. Di file HTML biasa data hanya tersimpan di perangkat ini.';
   $('bPush').disabled=$('bPull').disabled=!dbOn();$('hSync').hidden=!dbOn()}
 document.addEventListener('change',async e=>{const t=e.target;if(t.id==='lgIn'&&t.files[0]){try{const im=await loadImg(await readURL(t.files[0]));const c=document.createElement('canvas'),k=Math.min(1,400/im.width);c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);S.info.logo=c.toDataURL('image/jpeg',.85);dirty();save();renderDB()}catch(err){}return}
-  if(!t.dataset||!t.dataset.db)return;const v=t.value.trim();const m=/\/d\/([A-Za-z0-9_-]{20,})|folders\/([A-Za-z0-9_-]{20,})/.exec(v);S.info[t.dataset.db]=m?(m[1]||m[2]):v;save();renderDB();if(dbOn())pullDB()});
+  if(!t.dataset||!t.dataset.db)return;const v=t.value.trim();const m=/\/d\/([A-Za-z0-9_-]{20,})|folders\/([A-Za-z0-9_-]{20,})/.exec(v);S.info[t.dataset.db]=m?(m[1]||m[2]):v;dirty();save();renderDB()});
 $('bPush').onclick=()=>pushDB();$('bPull').onclick=()=>pullDB(true);
 const unsynced=()=>S&&S.updatedAt&&S.syncedRev!==S.updatedAt;
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!dbOn())return;if(unsynced()){if(!syncing)pushDB()}else if(Date.now()-lastPull>60000)pullDB()});
