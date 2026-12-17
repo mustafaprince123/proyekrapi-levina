@@ -474,8 +474,12 @@ function renderHarian(M){
     const tot=$('drMp').querySelector('input[disabled]');if(tot)tot.value=(R.mp||[]).reduce((a,b)=>a+(+b||0),0)||'';if(ae!==$('drNote'))$('drNote').value=R.note||''}
   $('drJE').textContent=JE?'Jam efektif '+num(JE.h)+' jam (normal '+JE.n+' jam'+(JE.x>0?' · lembur '+num(JE.x)+' jam':JE.x<0?' · kurang '+num(-JE.x)+' jam':'')+')':'Format jam: 08.00 - 16.00 WIB';
   const line=({w,i})=>{const cum=M.realCum(w,999),a=+w.vol?Math.min(1,cum/+w.vol):0,v=(R.vol||{})[i];return `<div class="li dv"><span>${esc(w.item)}<br><span class="muted">total ${num(cum)}/${num(w.vol)} ${esc(w.unit)} · ${pct(a,0)}</span></span><label class="muted" style="font-size:13px">Hari ini (${esc(w.unit)})<input type="number" inputmode="decimal" min="0" step="any" data-dv="${i}" value="${v??''}"></label></div>`};
-  const dvA=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.dv!=null;
-  if(!dvA)$('drToday').innerHTML=I.today.map(line).join('')||'<p class="muted">Tidak ada jadwal pekerjaan pada tanggal ini.</p>';
+  // daftar hanya dibangun ulang jika tanggal / daftar item berubah; selain itu isi diperbarui di tempat (fokus kotak tidak hilang)
+  const TD=$('drToday'),key=drD+'|'+I.today.map(x=>x.i).join(',');
+  if(TD.dataset.k!==key){TD.dataset.k=key;TD.innerHTML=I.today.map(line).join('')||'<p class="muted">Tidak ada jadwal pekerjaan pada tanggal ini.</p>'}
+  else I.today.forEach(({w,i})=>{const inp=TD.querySelector(`input[data-dv="${i}"]`);if(!inp)return;const cum=M.realCum(w,999),a=+w.vol?Math.min(1,cum/+w.vol):0,
+    m=inp.closest('.li').querySelector('.muted');if(m)m.textContent=`total ${num(cum)}/${num(w.vol)} ${w.unit} · ${pct(a,0)}`;
+    if(inp!==document.activeElement){const v=(R.vol||{})[i];inp.value=v??''}});
   $('drNext').innerHTML=I.next.map(({w})=>`<div class="li"><span>${esc(w.item)}</span></div>`).join('')||'<p class="muted">Tidak ada jadwal pekerjaan besok.</p>';
 }
 function drText(){const M=model(),d=dn(drD),R=S.daily[drD]||{},I=drInfo(M,d),mp=R.mp||[];
