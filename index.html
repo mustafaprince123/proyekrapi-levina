@@ -741,12 +741,14 @@ function sheetData(){const I=S.info,out=[],warn=[];const L=I.ssb||window.PR_SSB;
   {const DR="'Daily Report'",DX=I.dbDaily||undefined,ks=Object.keys(S.daily||{}).filter(k=>dn(k)!=null).sort(),tk=ds(todayN()),k=[...ks].reverse().find(x=>x<=tk)||ks[ks.length-1];
     if(k&&(L.v||1)>=2){const R=S.daily[k]||{};out.push([DR+'!D4',[[SD(k)]],DX]);out.push([DR+'!D8:D15',MPR.map((_,i)=>[NV((R.mp||[])[i])]),DX]);out.push([DR+'!B18:D18',[[R.cuaca||'Cerah',':',R.jam||JK(k)]],DX])}}
   {const DX=I.dbDaily||undefined,ks=Object.keys(S.daily||{}).filter(k=>dn(k)!=null).sort(),tk=ds(todayN()),k=[...ks].reverse().find(x=>x<=tk)||ks[ks.length-1],M=model();
-    if(k&&(L.v||1)>=2){const R=S.daily[k]||{},d=dn(k),Ii=drInfo(M,d),rows=Ii.today.slice(0,5).map(({w,i})=>{const cum=M.realCum(w,999),v=(R.vol||{})[i];
+    if(k&&(L.v||1)>=2){const R=S.daily[k]||{},d=dn(k),Ii=drInfo(M,d),rows=Ii.today.map(({w,i})=>{const cum=M.realCum(w,999),v=(R.vol||{})[i];
         return [w.item,':',(v?'hari ini '+num(v)+' '+w.unit+' · ':'')+'('+num(cum)+'/'+num(w.vol)+' '+w.unit+') '+pct(+w.vol?Math.min(1,cum/+w.vol):0,0)]});
+      // sheet hanya punya 5 baris: item ke-5 dst. digabung di baris terakhir
+      if(rows.length>5){const ex=rows.splice(4);rows.push(['Lainnya ('+ex.length+' item)',':',ex.map(r=>r[0]+': '+r[2]).join(' | ')])}
       while(rows.length<5)rows.push(['','','']);if(!Ii.today.length)rows[0][0]='(tidak ada jadwal pekerjaan hari ini)';
       out.push(["'Daily Report'!B21:D25",rows,DX]);out.push(["'Daily Report'!B44:D44",[['Catatan / Kendala',':',R.note||'-']],DX]);
       const RH=ks.filter(x=>x>='2000').map(x=>{const R2=S.daily[x],d2=dn(x),J=jamEff(R2,d2),mp=MPR.map((_,i)=>NV((R2.mp||[])[i])),I2=drInfo(M,d2);
-        return [SD(x),I2.day>0?I2.day:'',...mp,(R2.mp||[]).reduce((a,b)=>a+(+b||0),0),R2.cuaca||'',R2.jam||JK(d2),J?J.h:'',J?J.x:'',NV(R2.lti),NV(R2.p3k),R2.note||'',
+        return [SD(x),I2.day>0?I2.day:'',...mp,(R2.mp||[]).reduce((a,b)=>a+(+b||0),0),R2.cuaca||'Cerah',R2.jam||JK(d2),J?J.h:'',J?J.x:'',NV(R2.lti),NV(R2.p3k),R2.note||'',
           Object.keys(R2.vol||{}).map(i=>(S.work[i]||{}).item+' '+num(R2.vol[i])+' '+((S.work[i]||{}).unit||'')).join('; ')]});
       out.push(["'Riwayat'!A3:U302",pad(RH,300,21),DX])}}
   {const d0=dn(S.work[0]&&S.work[0].s);if(d0!=null&&(L.v||1)>=2&&I.dbMH){const D=k=>(S.daily||{})[ds(d0+k)];
