@@ -971,6 +971,9 @@ h3 small{font-size:14px;font-weight:500}
   #bLang{position:static!important}
 }
 @media print{#bnav{display:none!important}}
+/* jendela isian (dialog) selalu di atas menu bawah; menu bawah disembunyikan saat dialog terbuka */
+.ov{z-index:9500}.dlg .acts{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+body:has(.ov.on) #bnav,body:has(#mDlg.on) #bnav{display:none!important}
 </style>
 <nav id="bnav" aria-label="Menu utama">
   <a href="#ringkasan" data-t="ringkasan"><span class="ic">🏠</span><span>Beranda</span></a>
