@@ -796,6 +796,7 @@ async function uploadPhotos(){const I=S.info,code=(I.code||'PRJ');let n=0;
 async function pushDB(merged){if(!dbOn())return;if(syncing){syncQ=true;return}syncing=true;clearTimeout(syncT);const sid=S.info.dbSheet;
   try{if(!merged){setSync('Mengecek data di Drive…','');const R=await remoteState(sid);if(R&&R.rrev>(S.syncedRev||0)&&R.rrev!==S.updatedAt)mergeRemote(R.o,R.rrev);else if(R)keepLists(R.o)}
     try{await sheetProcDates(sid)}catch(e){console.warn('tanggal pengadaan dari sheet',e)}
+    try{await sheetCPActual(sid)}catch(e){console.warn('volume actual dari sheet',e)}
     const rev=S.updatedAt||Date.now();setSync('Menyimpan ke Drive…','');const nf=await uploadPhotos();const {out,warn,imgs}=sheetData();
     const js=appJson(),ch=[];for(let i=0;i<js.length;i+=40000)ch.push([js.slice(i,i+40000),i?'':String(rev)]);
     if(ch.length>APPROWS)throw {message:'data aplikasi terlalu besar'};while(ch.length<APPROWS)ch.push(['','']);
@@ -804,7 +805,7 @@ async function pushDB(merged){if(!dbOn())return;if(syncing){syncQ=true;return}sy
     let done=false;if(MCP===WEB||MCP===GAS){try{await call('GAS','batch',{ops});done=true}catch(e){if(!/tidak dikenal/i.test(String(e&&e.message)))throw e}
       if(done&&imgs&&imgs.length){try{await call('GAS','punch_images',{spreadsheetId:S.info.dbPunch||sid,items:imgs})}catch(e){console.warn('foto punch list',e)}}}
     if(!done)for(const o of ops)await call(SH,o.tool,o.input);
-    S.syncedRev=rev;retryN=0;save();renderDok();setSync('Tersimpan di S-Curve Drive · '+jam()+(nf?' · '+nf+' foto diunggah':'')+(warn.length?' · melebihi kapasitas: '+warn.join(', '):''),warn.length?'err':'ok')}
+    S.syncedRev=rev;S.cpSnap=S.work.map(cpSig);retryN=0;save();renderDok();setSync('Tersimpan di S-Curve Drive · '+jam()+(nf?' · '+nf+' foto diunggah':'')+(warn.length?' · melebihi kapasitas: '+warn.join(', '):''),warn.length?'err':'ok')}
   catch(e){const left=S.syncedRev!==S.updatedAt;retryN=Math.min(retryN+1,5);setSync(errTxt(e)+(left&&e.code!=='pin'?' · coba lagi otomatis…':''),'err');
     if(left&&e.code!=='pin'){clearTimeout(syncT);syncT=setTimeout(()=>pushDB(),[0,15,30,60,120,300][retryN]*1000)}}
   finally{syncing=false;if(syncQ){syncQ=false;pushDB()}}}
@@ -826,6 +827,26 @@ async function sheetProcDates(sid){const L=S.info.ssb||window.PR_SSB;if(!L||!(L.
   const v=vals(await call(SH,'get_values',{spreadsheetId:sid,range:"'Procurement Progress'!U"+p0+':X'+pe}));let n=0;
   v.forEach((r,k)=>{const p=S.proc[k];if(!p||!r)return;['po','dp','rd','os'].forEach((f,j)=>{const d=parseTgl(r[j]);if(d&&!p[f]){p[f]=d;n++}})});
   if(n){S.updatedAt=Date.now();save();renderAll()}return n}
+// Construction Progress: volume actual / persentase mingguan yang diisi langsung di sheet diambil ke aplikasi (tidak ditimpa)
+const cpNum=v=>{if(typeof v==='number')return v;v=String(v??'').trim();if(!v)return 0;const p=/%$/.test(v);v=v.replace(/[%\s]/g,'').replace(/\./g,'').replace(',','.');const n=+v;return isNaN(n)?0:(p?n/100:n)};
+function cpSig(w){const L=S.info.ssb||window.PR_SSB,vol=+(w&&w.vol)||0,a=[];for(let j=1;j<=((L&&L.weeks)||0);j++){const q=w&&w.real&&w.real[j]!=null?+w.real[j]||0:0;a.push(vol?Math.round(q/vol*1e4):0)}return a.join(',')}
+async function sheetCPActual(sid){const L=S.info.ssb||window.PR_SSB;if(!L||!(L.v>=2)||!L.cp)return;const W0=L.cpW0||25,
+    WL=n=>{let s='';n+=W0;while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s},
+    rows=Object.values(L.cp),r0=Math.min(...rows),r1=Math.max(...rows);
+  const v=vals(await call(SH,'get_values',{spreadsheetId:sid,range:"'Construction Progress'!E"+r0+':'+WL(L.weeks-1)+r1,raw:true}));
+  const st=dn(S.info.start),cur=st==null?1:Math.min(L.weeks,Math.max(1,Math.floor((todayN()-st)/7)+1)),snap=S.cpSnap||[];let n=0;
+  for(let k=0;k<L.nWork;k++){const w=S.work[k],r=L.cp[k];if(!w||!r)continue;const row=v[r-r0]||[],vol=+w.vol||0;if(!vol)continue;
+    const E=cpNum(row[0]),off=W0-5,fr=[];for(let j=0;j<L.weeks;j++)fr.push(cpNum(row[off+j]));
+    // jika kolom E diubah tanpa kolom mingguan ikut berubah, selisihnya masuk ke minggu berjalan
+    const sum=fr.reduce((a,b)=>a+b,0);if(Math.abs(E/vol-sum)>5e-5)fr[cur-1]+=E/vol-sum;
+    const sSig=fr.map(x=>Math.round(x*1e4)).join(','),aSig=cpSig(w);if(sSig===aSig)continue;
+    const appSame=snap[k]!=null?aSig===snap[k]:!Object.values(w.real||{}).some(x=>+x);
+    if(!appSame)continue; // aplikasi juga mengubah item ini -> isian aplikasi yang dipakai
+    const old=w.real||{},nr={};let tot=0,lastJ=0;
+    fr.forEach((x,j)=>{if(Math.abs(x)<5e-5)return;const o=+old[j+1]||0,q=Math.round(x*1e4)===Math.round(o/vol*1e4)?o:Math.round(x*vol*1000)/1000;nr[j+1]=q;tot+=q;lastJ=j+1});
+    if(lastJ&&Math.abs(tot-E)<vol*1e-3)nr[lastJ]=Math.round((nr[lastJ]+E-tot)*1000)/1000; // pas dengan volume actual di sheet
+    Object.keys(nr).forEach(j=>{if(!nr[j])delete nr[j]});w.real=nr;n++}
+  if(n){S.updatedAt=Date.now();save();renderAll();console.warn('Construction Progress: '+n+' item diambil dari sheet')}return n}
 // Pengaman data: temuan punch list, transaksi kas, dokumentasi dan daily report yang ada di Drive tidak ikut terhapus
 // kecuali pengguna benar-benar menekan Hapus di perangkat ini.
 function keepLists(o){if(!o)return;let n=0;const del=S.delOk||{};
