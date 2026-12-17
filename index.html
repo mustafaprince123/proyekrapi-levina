@@ -424,7 +424,7 @@ function renderProc(M){
   const t=S.ms.reduce((a,b)=>a+(+b||0),0);$('msChk').innerHTML=Math.abs(t-1)<1e-6?'<span class="grn">Total 100% — OK</span>':`<span class="red">Total ${Math.round(t*100)}% — harus 100%</span>`;
   $('procList').innerHTML=M.proc.map((p,i)=>`<button class="it" data-edit="proc" data-ix="${i}"><div class="t"><span>${esc(p.item)}</span><span class="st ${p.status.split(' ')[0]}">${esc(p.status)}</span></div>
     <div class="s"><span>${num(p.qty)} ${esc(p.unit)}</span><span>Bobot global ${pct(p.bg)}</span><span>Rencana tiba ${fd(dn(p.pa))}</span><span>Progres ${pct(p.prog,0)}</span></div>
-    <div class="ms">${[p.po,p.dp,p.rd,p.os].map((d,k)=>`<span class="${d?'y':''}">${['PO','DP','Ready','On site'][k]}${d?' · '+fd(dn(d)):''}</span>`).join('')}</div></button>`).join('')||'<p class="muted">Belum ada item pengadaan.</p>';
+    <div class="ms">${[p.po,p.dp,p.rd,p.os].map((d,k)=>`<span class="${d?'y':''}">${['PO','DP','Ready','On site'][k]} · ${d?'✓ Done '+fd(dn(d)):'Not Yet'}</span>`).join('')}</div></button>`).join('')||'<p class="muted">Belum ada item pengadaan.</p>';
 }
 function catsOf(M){const L=(S.info&&S.info.ssb)||window.PR_SSB;let C=[];
   if(L&&L.cats)C=L.cats.map(([n,ix])=>[n,ix.filter(i=>i<M.work.length)]);
