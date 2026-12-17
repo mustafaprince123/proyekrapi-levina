@@ -12,6 +12,7 @@
 <meta name="claude:search" content="Aplikasi monitoring proyek PLTS untuk HP dan desktop: isi data proyek, pengadaan berbasis milestone, item pekerjaan dengan jadwal, dan realisasi volume mingguan. Kurva S rencana vs aktual, deviasi, SPI, status On Track atau Lagging, laporan mingguan siap cetak, punch list, dan kalkulator PLTS atap terhitung otomatis. Tampilan biru tua dan oranye dengan tab navigasi, mirip aplikasi project control atau S-curve tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('pr-theme')||'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0f1722);--pan:light-dark(#fff,#18222f);--ink:light-dark(#14202e,#e8edf3);--mut:light-dark(#5b6878,#9aa8b8);--line:light-dark(#d5dbe3,#2a3646);--navy:#1f3a5f;--nav2:light-dark(#1f3a5f,#2b4f7d);--or:#f28c28;--red:light-dark(#c0271c,#ff6b5e);--grn:light-dark(#2f7d32,#6fcf73);--blue:light-dark(#2e75b6,#6fb0ee);--inp:light-dark(#fff8df,#2a2618)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -76,10 +77,12 @@ section{display:none}section.on{display:block}
 <section id="ringkasan">
   <p class="sample" id="sampleNote">Data contoh fiktif — ganti dengan data proyek Anda di tab Proyek, Pengadaan, dan Pekerjaan.</p>
   <h2 id="dTitle">Ringkasan proyek</h2>
+  <div class="card hcard"><p id="dSub" class="lead"></p><div class="pbig" aria-hidden="true"><i id="pbA"></i><b id="pbP"></b></div><div class="row muted pbl"><span><i class="dot a"></i>Aktual <b id="pbAv"></b></span><span><i class="dot p"></i>Target minggu ini <b id="pbPv"></b></span></div></div>
+  <div class="qa"><a href="#harian"><span class="ic">📝</span><span>Isi laporan harian</span></a><a href="#dokumentasi"><span class="ic">📷</span><span>Tambah foto</span></a><a href="#punch-list"><span class="ic">⚠️</span><span>Catat temuan</span></a><a href="#kas"><span class="ic">💰</span><span>Catat kas</span></a></div>
   <div class="grid" id="kpis" style="margin-bottom:16px"></div>
   <div class="hero">
     <div class="card"><div class="row" style="justify-content:space-between"><h3>Kurva S</h3><div class="lg"><span><i style="background:var(--navy)"></i>Rencana</span><span><i style="background:var(--red)"></i>Aktual</span></div></div><svg class="chart" id="chart1"></svg></div>
-    <div class="card"><h3>Keterlambatan & perlu perhatian</h3><div id="attn"></div></div>
+    <div class="card"><h3>Perlu ditindaklanjuti</h3><div id="attn"></div></div>
   </div>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">
     <div class="card"><h3>Pengadaan <span class="muted" id="pgPct"></span></h3><div id="pgList"></div></div>
@@ -176,14 +179,14 @@ tr.sec td{background:color-mix(in srgb,var(--or) 25%,transparent);font-weight:70
 </section>
 
 <section id="harian">
-  <div class="row" style="justify-content:space-between"><h2>Daily Report</h2><button class="pri" id="drCopy">Salin ke WhatsApp</button></div>
+  <div class="row" style="justify-content:space-between"><h2>Laporan Harian</h2><button class="pri" id="drCopy">Salin ke WhatsApp</button></div>
   <div class="card row"><label style="flex:1 1 180px">Tanggal <input type="date" id="drDate"></label><span class="muted" id="drDay"></span></div>
-  <div class="card"><h3>Number of Manpower</h3><div class="form" id="drMp"></div></div>
-  <div class="card"><h3>Weather Condition</h3><div class="form" id="drW"></div></div>
-  <div class="card"><h3>Daily Progress (jadwal hari ini)</h3><div id="drToday"></div></div>
-  <div class="card"><h3>Next Day Plan</h3><div id="drNext"></div></div>
-  <div class="card"><h3>K3 / Safety</h3><div class="form" id="drK3"></div></div>
-  <div class="card"><h3>Catatan / kendala</h3><textarea id="drNote" rows="3" aria-label="Catatan harian"></textarea></div>
+  <div class="card"><h3><span class="stepn">1</span>Jumlah pekerja <small class="muted">(Number of Manpower)</small></h3><div class="form" id="drMp"></div></div>
+  <div class="card"><h3><span class="stepn">2</span>Cuaca & jam kerja</h3><div class="form" id="drW"></div></div>
+  <div class="card"><h3><span class="stepn">3</span>Progres hari ini <small class="muted">— isi volume yang dikerjakan hari ini saja</small></h3><div id="drToday"></div></div>
+  <div class="card"><h3>Rencana besok <small class="muted">(otomatis dari jadwal)</small></h3><div id="drNext"></div></div>
+  <div class="card"><h3><span class="stepn">4</span>K3 / Safety</h3><div class="form" id="drK3"></div></div>
+  <div class="card"><h3><span class="stepn">5</span>Catatan / kendala</h3><textarea id="drNote" rows="3" placeholder="Contoh: hujan jam 13.00, material kabel belum datang" aria-label="Catatan harian"></textarea></div>
   <p class="muted" id="drMsg">Isian tanggal terakhir tersimpan ke sheet Daily Report; semua tanggal tersimpan di sheet Riwayat. Volume “hari ini” otomatis dijumlahkan ke Realisasi Mingguan, jam kerja & K3 masuk ke Perhitungan Manhours.</p>
 </section>
 
@@ -254,7 +257,9 @@ tr.sec td{background:color-mix(in srgb,var(--or) 25%,transparent);font-weight:70
 <script>
 {
 const KEY='proyekrapi-solar-v1', NW=52;
-const TABS=[['ringkasan','Project Overview'],['kurva-s','Full S-Curve'],['pekerjaan','Construction Progress'],['realisasi','Realisasi Mingguan'],['pengadaan','Procurement Progress'],['bobot','Work Percentage'],['harian','Daily Report'],['laporan','Weekly Report'],['punch-list','Punch List'],['dokumentasi','Dokumentasi'],['kas','Kas Lapangan'],['proyek','Data Proyek'],['kalkulator','Kalkulator'],['data','Data']];
+const TABS=[['ringkasan','Beranda'],['kurva-s','Kurva S'],['pekerjaan','Construction Progress'],['realisasi','Realisasi Mingguan'],['pengadaan','Procurement Progress'],['bobot','Work Percentage'],['harian','Laporan Harian'],['laporan','Laporan Mingguan'],['punch-list','Punch List'],['dokumentasi','Foto Dokumentasi'],['kas','Kas Lapangan'],['proyek','Data Proyek'],['kalkulator','Kalkulator'],['data','Simpan & Sinkron']];
+const TDESC={ringkasan:'Progres & yang perlu ditindaklanjuti','kurva-s':'Grafik rencana vs aktual',laporan:'Rekap mingguan, cetak PDF',harian:'Pekerja, cuaca, progres hari ini',realisasi:'Isi volume per minggu',dokumentasi:'Foto lapangan + cap tanggal','punch-list':'Temuan & perbaikan',kas:'Pengeluaran & nota',pekerjaan:'Progres per item pekerjaan',pengadaan:'Status PO sampai on site',bobot:'Bobot & nilai pekerjaan',proyek:'Info proyek & jadwal',kalkulator:'Hitung kapasitas & penghematan',data:'Simpan ke Drive, cadangan data'};
+const TMAIN=['ringkasan','harian','dokumentasi','punch-list','kurva-s','laporan'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dn=s=>{if(!s)return null;const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);return m?Date.UTC(+m[1],m[2]-1,+m[3])/864e5:null};
@@ -379,12 +384,14 @@ function chart(svg,M){
 function renderAll(){
   const M=model();
   $('pSel').innerHTML=DB.projects.map((p,i)=>`<option value="${i}" ${i===DB.cur?'selected':''}>${esc(p.info.name||'Proyek tanpa nama')}${p.sample?' (contoh)':''}</option>`).join('');$('hWeek').textContent=M.cur?'Minggu W'+M.cur:'Belum mulai';
-  const hs=$('hStat');hs.textContent=M.status;hs.className='pill '+(M.status==='Lagging'?'lag':M.status==='On Track'?'ok':'');
+  const hs=$('hStat');hs.textContent=M.status==='Lagging'?'Terlambat':M.status==='On Track'?'Sesuai jadwal':M.status;hs.className='pill '+(M.status==='Lagging'?'lag':M.status==='On Track'?'ok':'');
   $('sampleNote').style.display=S.sample?'':'none';
   // dashboard
-  $('dTitle').textContent=M.cur?`Minggu W${M.cur} — ${M.status==='Lagging'?'tertinggal '+pct(-M.dev,1)+' dari rencana':'sesuai atau lebih cepat dari rencana'}`:(M.st!=null?'Jadwal siap — isi Tanggal update di tab Proyek dan realisasi untuk mulai memantau':'Ringkasan proyek');
-  const K=[['Rencana (baseline)',pct(M.pc)],['Aktual (progress)',pct(M.ac)],['Deviasi',`<span class="${M.dev<0?'red':'grn'}">${pct(M.dev)}</span>`],['SPI',M.spi==null?'–':dec(M.spi)],['Earned value',rpk(M.ev)]];
-  $('kpis').innerHTML=K.map(k=>`<div class="card kpi" style="margin:0"><div class="l">${k[0]}</div><div class="v">${k[1]}</div></div>`).join('');
+  $('dTitle').textContent=M.cur?`Minggu ke-${M.cur}: progres ${pct(M.ac,1)}`:(M.st!=null?'Jadwal siap':'Ringkasan proyek');
+  $('dSub').innerHTML=M.cur?(M.status==='Lagging'?`<span class="red">⚠ Terlambat ${pct(-M.dev,1)} dari target ${pct(M.pc,1)}.</span> Lihat daftar “Perlu ditindaklanjuti” di bawah.`:`<span class="grn">✓ Sesuai jadwal</span> — target minggu ini ${pct(M.pc,1)}.`):(M.st!=null?'Isi laporan harian atau realisasi untuk mulai memantau progres.':'');
+  $('pbA').style.width=Math.min(100,M.ac*100)+'%';$('pbP').style.left=Math.min(100,M.pc*100)+'%';$('pbAv').textContent=pct(M.ac,1);$('pbPv').textContent=pct(M.pc,1);
+  const K=[['Target (rencana)',pct(M.pc),'Yang seharusnya tercapai minggu ini'],['Tercapai (aktual)',pct(M.ac),'Progres nyata di lapangan'],['Selisih',`<span class="${M.dev<0?'red':'grn'}">${pct(M.dev)}</span>`,'Minus = di belakang jadwal'],['Kecepatan kerja (SPI)',M.spi==null?'–':dec(M.spi),'1,00 = sesuai rencana · di bawah 1 = lambat'],['Nilai pekerjaan selesai',rpk(M.ev),'Progres aktual × nilai kontrak']];
+  $('kpis').innerHTML=K.map(k=>`<div class="card kpi" style="margin:0"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="h">${k[2]}</div></div>`).join('');
   const lw=M.work.filter(w=>w.status==='Terlambat'),lpz=M.proc.filter(p=>p.status==='Delayed'),E0=M.up??todayN();
   const oth=[];const od=S.punch.filter(p=>isOver(p)).length;if(od)oth.push(['Punch list',od+' temuan overdue']);const nd=S.punch.filter(p=>p.status==='Closed'&&!docOK(p)).length;if(nd)oth.push(['Punch list',nd+' temuan Closed tanpa foto before/after lengkap']);const tl=M.proc.filter(p=>p.status==='Tiba terlambat');if(tl.length)oth.push(['Pengadaan tiba terlambat',tl.map(p=>p.item.split(' (')[0]+' ('+(dn(p.os)-dn(p.pa))+' hari)').join(', ')]);const kn=S.kas.filter(noNota).length;if(kn)oth.push(['Kas lapangan',kn+' pengeluaran belum ada nota']);
   const pos=p=>p.os?'on site':p.rd?'ready':p.dp?'sudah DP':p.po?'sudah PO':'belum PO';
@@ -465,9 +472,9 @@ function renderHarian(M){
   $('drDay').textContent=I.day==null?'':I.day<1?'Belum mulai (H-'+(1-I.day)+')':'Hari ke-'+I.day;
   const ae=document.activeElement,JE=jamEff(R,d);
   if($('drMp').dataset.k!==drD){$('drMp').dataset.k=drD;
-    $('drMp').innerHTML=MPR.map((r,k)=>`<label>${r}<input type="number" inputmode="numeric" min="0" step="1" data-dr="mp${k}" value="${esc((R.mp||[])[k]??'')}"></label>`).join('')+`<label>Total<input disabled value="${(R.mp||[]).reduce((a,b)=>a+(+b||0),0)||''}"></label>`;
+    $('drMp').innerHTML=MPR.map((r,k)=>`<label>${r}<div class="stp"><button type="button" data-st="-1" aria-label="Kurangi">−</button><input type="number" inputmode="numeric" min="0" step="1" data-dr="mp${k}" value="${esc((R.mp||[])[k]??'')}"><button type="button" data-st="1" aria-label="Tambah">+</button></div></label>`).join('')+`<label class="tot">Total orang<input disabled value="${(R.mp||[]).reduce((a,b)=>a+(+b||0),0)||''}"></label>`;
     $('drW').innerHTML=`<label>Cuaca<select data-dr="cuaca">${['Cerah','Berawan','Gerimis','Hujan','Hujan lebat'].map(x=>`<option ${x===(R.cuaca||'Cerah')?'selected':''}>${x}</option>`).join('')}</select></label><label>Jam kerja<input data-dr="jam" value="${esc(R.jam||JK(d))}"></label><p class="muted" id="drJE" style="grid-column:1/-1;margin:0"></p>`;
-    $('drK3').innerHTML=`<label>Kecelakaan kerja (LTI)<input type="number" inputmode="numeric" min="0" step="1" data-dr="lti" value="${esc(R.lti??'')}"></label><label>Kejadian P3K<input type="number" inputmode="numeric" min="0" step="1" data-dr="p3k" value="${esc(R.p3k??'')}"></label>`;
+    $('drK3').innerHTML=`<label>Kecelakaan kerja (LTI)<div class="stp"><button type="button" data-st="-1" aria-label="Kurangi">−</button><input type="number" inputmode="numeric" min="0" step="1" data-dr="lti" value="${esc(R.lti??'')}"><button type="button" data-st="1" aria-label="Tambah">+</button></div></label><label>Kejadian P3K<div class="stp"><button type="button" data-st="-1" aria-label="Kurangi">−</button><input type="number" inputmode="numeric" min="0" step="1" data-dr="p3k" value="${esc(R.p3k??'')}"><button type="button" data-st="1" aria-label="Tambah">+</button></div></label>`;
     $('drNote').value=R.note||''}
   else{document.querySelectorAll('#drMp input[data-dr],#drW [data-dr],#drK3 input[data-dr]').forEach(el=>{if(el===ae)return;const k=el.dataset.dr;
       el.value=k.startsWith('mp')?((R.mp||[])[+k.slice(2)]??''):k==='jam'?(R.jam||JK(d)):k==='cuaca'?(R.cuaca||'Cerah'):(R[k]??'')});
@@ -894,15 +901,15 @@ const WEB=(!GAS&&!(window.claude&&typeof window.claude.use==='function')&&/^http
     throw {code:/PIN_SALAH/.test(m)?'pin':'upstream_error',message:m}},e=>{if(e&&e.code)throw e;throw {code:'server_unavailable',message:'Tidak ada koneksi internet',retryable:true}});return go(false)}}:null;
 (async()=>{try{MCP=GAS||WEB||((window.claude&&typeof window.claude.use==='function')?await window.claude.use('mcp'):null)}catch(e){MCP=null}renderDB();if(dbOn())pullDB()})();
 
-$('nav').innerHTML='<button type="button" id="mBtn" aria-label="Menu">☰ Menu</button>'+TABS.map(t=>`<a href="#${t[0]}" data-t="${t[0]}">${t[1]}</a>`).join('');
-{const TL=Object.fromEntries(TABS),G=[['Pantau',['ringkasan','kurva-s','laporan']],['Isi dari lapangan',['harian','realisasi','dokumentasi','punch-list','kas']],['Data S-Curve',['pekerjaan','pengadaan','bobot']],['Lainnya',['proyek','kalkulator','data']]];
-  const m=document.createElement('div');m.id='mDlg';m.innerHTML='<div class="box">'+G.map(([h,ids])=>'<h4>'+h+'</h4><div class="g">'+ids.filter(i=>TL[i]).map(i=>`<a href="#${i}" data-t="${i}">${TL[i]}</a>`).join('')+'</div>').join('')+'</div>';document.body.appendChild(m);
+$('nav').innerHTML=TABS.map(t=>`<a href="#${t[0]}" data-t="${t[0]}" class="${TMAIN.includes(t[0])?'':'sec'}">${t[1]}</a>`).join('')+'<button type="button" id="mBtn" aria-label="Semua menu">☰ Semua menu</button>';
+{const TL=Object.fromEntries(TABS),G=[['Isi dari lapangan',['harian','dokumentasi','punch-list','kas','realisasi']],['Pantau & laporan',['ringkasan','kurva-s','laporan']],['Data S-Curve (sama dengan sheet)',['pekerjaan','pengadaan','bobot']],['Pengaturan',['proyek','data','kalkulator']]];
+  const m=document.createElement('div');m.id='mDlg';m.innerHTML='<div class="box">'+G.map(([h,ids])=>'<h4>'+h+'</h4><div class="g">'+ids.filter(i=>TL[i]).map(i=>`<a href="#${i}" data-t="${i}"><span>${TL[i]}</span><small>${TDESC[i]||''}</small></a>`).join('')+'</div>').join('')+'</div>';document.body.appendChild(m);
   $('mBtn').onclick=()=>{m.querySelectorAll('a').forEach(a=>a.classList.toggle('on',a.dataset.t===(location.hash||'#ringkasan').slice(1)));m.classList.add('on')};
   m.onclick=e=>{if(e.target===m||e.target.closest('a'))m.classList.remove('on')}}
 function route(){const h=location.hash.slice(1);const id=TABS.some(t=>t[0]===h)?h:'ringkasan';
   document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('on',s.id===id));
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===id));
-  const a=document.querySelector('nav a.on');a&&a.scrollIntoView({block:'nearest',inline:'nearest'});requestAnimationFrame(()=>drawCharts())}
+  const a=document.querySelector('header nav a.on');if(a)a.parentElement.scrollLeft=Math.max(0,a.offsetLeft-40);setTimeout(()=>window.scrollTo(0,0),0);requestAnimationFrame(()=>drawCharts())}
 addEventListener('hashchange',route);
 const ro=new ResizeObserver(()=>drawCharts());ro.observe($('chart1'));ro.observe($('chart2'));
 renderAll();route();restoreDraft();
@@ -910,10 +917,94 @@ renderAll();route();restoreDraft();
 }
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});</script>
+<style id="ux">
+:root{--bg:#f3f5f8;--pan:#fff;--ink:#0f1b2a;--mut:#4b5869;--line:#cdd5df;--red:#b3261e;--grn:#22702a;--blue:#2e75b6;--inp:#fffbea}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1722;--pan:#18222f;--ink:#eef2f6;--mut:#a9b6c5;--line:#2c3848;--red:#ff7a6e;--grn:#7bd67f;--blue:#6fb0ee;--inp:#262318}
+body{font-size:17px}h2{font-size:24px}h3{font-size:19px}
+input,select,textarea{min-height:48px;font-size:17px;border-width:1.5px}button{min-height:48px}
+.form label{font-size:15px;color:var(--ink);font-weight:600}.li{font-size:16px}
+.card{border-radius:16px}
+nav a.sec{display:none}nav a.sec.on{display:flex}
+#mBtn{margin-left:auto}
+#mDlg a{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:58px}#mDlg a small{font-weight:500;color:var(--mut);font-size:12.5px;line-height:1.3}
+#mDlg h4{color:var(--ink)}
+.badge button{min-height:32px!important}#bTheme{border:0;background:#ffffff1f;color:#fff;min-height:0;padding:4px 10px;font-size:13px;border-radius:99px}
+/* beranda */
+.lead{font-size:18px;margin:0 0 12px}
+.pbig{position:relative;height:18px;border-radius:9px;background:var(--line);overflow:visible;margin:4px 0 8px}
+.pbig i{display:block;height:100%;border-radius:9px;background:var(--blue)}
+.pbig b{position:absolute;top:-5px;width:4px;height:28px;margin-left:-2px;border-radius:2px;background:var(--navy)}
+:root[data-theme=dark] .pbig b{background:#fff}
+.pbl{justify-content:space-between;font-size:14px}.pbl b{color:var(--ink)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}.dot.a{background:var(--blue)}.dot.p{background:var(--navy)}
+.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.qa a{display:flex;align-items:center;gap:10px;min-height:62px;padding:10px 14px;border-radius:14px;background:var(--pan);border:1.5px solid var(--line);text-decoration:none;color:var(--ink);font-weight:700;font-size:16px;line-height:1.2}
+.qa a:hover{border-color:var(--or)}.qa .ic{font-size:26px;line-height:1}
+.kpi .l{font-size:14px;color:var(--ink);font-weight:600}.kpi .h{font-size:13px;color:var(--mut);margin-top:6px;line-height:1.35}
+/* laporan harian */
+.stepn{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--or);color:#1b1206;font-size:15px;margin-right:8px;vertical-align:2px}
+h3 small{font-size:14px;font-weight:500}
+.stp{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:6px}
+.stp button{padding:0;font-size:24px;line-height:1;min-height:48px;background:var(--bg)}
+.stp input{text-align:center;font-weight:700;font-size:19px}
+#drMp.form{grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr))}
+#drMp label.tot input{font-weight:800;text-align:center;font-size:19px}
+/* menu bawah (HP) */
+#bnav{display:none}
+@media(max-width:760px){
+  header{padding:10px 12px 10px}.brand{font-size:18px}
+  .pbox{flex-basis:100%}.pbox .row{flex-wrap:nowrap}#pSel{max-width:none;flex:1 1 auto;width:auto}.padd{flex:none;padding:0 12px}.badge{flex-wrap:wrap;gap:6px}
+  #drMp label,#drK3 label{align-content:end}
+  nav{display:none}
+  main{padding:14px 12px calc(96px + env(safe-area-inset-bottom))}
+  .qa{grid-template-columns:repeat(2,1fr)}
+  .kpi .v{font-size:26px}
+  #drMp.form,#drK3.form{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .stp{grid-template-columns:42px minmax(0,1fr) 42px;gap:4px}.stp button{font-size:22px}
+  h2{font-size:22px}
+  #bnav{display:grid;position:fixed;left:0;right:0;bottom:0;z-index:8000;grid-template-columns:repeat(5,1fr);background:var(--pan);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px #0000001f}
+  #bnav a,#bnav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:4px 2px;border:0;border-radius:12px;background:none;color:var(--mut);text-decoration:none;font-size:12px;font-weight:700}
+  #bnav .ic{font-size:23px;line-height:1}
+  #bnav .on{color:var(--ink);background:#f28c2826}
+  #bLang{position:static!important}
+}
+@media print{#bnav{display:none!important}}
+</style>
+<nav id="bnav" aria-label="Menu utama">
+  <a href="#ringkasan" data-t="ringkasan"><span class="ic">🏠</span><span>Beranda</span></a>
+  <a href="#harian" data-t="harian"><span class="ic">📝</span><span>Harian</span></a>
+  <a href="#dokumentasi" data-t="dokumentasi"><span class="ic">📷</span><span>Foto</span></a>
+  <a href="#punch-list" data-t="punch-list"><span class="ic">⚠️</span><span>Temuan</span></a>
+  <button type="button" id="bnMenu"><span class="ic">☰</span><span>Menu</span></button>
+</nav>
+<script>
+(function(){
+  var bn=document.getElementById('bnav');
+  function mark(){var h=(location.hash||'#ringkasan').slice(1);bn.querySelectorAll('a').forEach(function(a){a.classList.toggle('on',a.dataset.t===h)});
+    document.getElementById('bnMenu').classList.toggle('on',!['ringkasan','harian','dokumentasi','punch-list'].includes(h))}
+  window.addEventListener('hashchange',mark);mark();
+  // jangan melompat ke tengah halaman saat dibuka (anchor #bagian)
+  try{history.scrollRestoration='manual'}catch(e){}
+  window.addEventListener('load',function(){setTimeout(function(){window.scrollTo(0,0)},50)});
+  document.getElementById('bnMenu').onclick=function(){var b=document.getElementById('mBtn');if(b)b.click()};
+  // tombol − / + untuk angka (jumlah pekerja, K3)
+  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-st]');if(!b)return;e.preventDefault();
+    var inp=b.parentElement.querySelector('input');if(!inp)return;var v=Math.max(0,(+inp.value||0)+(+b.dataset.st));inp.value=v;
+    inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))});
+  // tombol tema terang / gelap
+  function addTheme(){var hd=document.querySelector('.badge');if(!hd||document.getElementById('bTheme'))return;var t=document.createElement('button');t.type='button';t.id='bTheme';t.className='pill';
+    var dark=document.documentElement.dataset.theme==='dark';t.textContent=dark?'☀ Terang':'☾ Gelap';t.title='Ganti tema tampilan';
+    t.onclick=function(){var n=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=n;try{localStorage.setItem('pr-theme',n)}catch(e){}
+      t.textContent=n==='dark'?'☀ Terang':'☾ Gelap';if(window.drawCharts)try{drawCharts()}catch(e){}};hd.insertBefore(t,hd.firstChild)}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addTheme);else addTheme();
+})();
+</script>
 <script>/* ProyekRapi — pilihan bahasa Indonesia / English (tampilan saja; data & sheet tetap) */
 (function(){
 var LK='pr-lang';var LANG='id';try{LANG=localStorage.getItem(LK)||'id'}catch(e){}
 var D={
+"Beranda":"Home","Kurva S":"S-Curve","Laporan Harian":"Daily Report","Laporan Mingguan":"Weekly Report","Foto Dokumentasi":"Photo Documentation","Simpan & Sinkron":"Save & Sync","☰ Semua menu":"☰ All menus","Progres & yang perlu ditindaklanjuti":"Progress & follow-ups","Grafik rencana vs aktual":"Plan vs actual chart","Rekap mingguan, cetak PDF":"Weekly recap, print PDF","Pekerja, cuaca, progres hari ini":"Workers, weather, today's progress","Isi volume per minggu":"Enter volume per week","Foto lapangan + cap tanggal":"Site photos + date stamp","Temuan & perbaikan":"Findings & fixes","Pengeluaran & nota":"Expenses & receipts","Progres per item pekerjaan":"Progress per work item","Status PO sampai on site":"Status from PO to on site","Bobot & nilai pekerjaan":"Work weights & values","Info proyek & jadwal":"Project info & schedule","Hitung kapasitas & penghematan":"Capacity & savings calculator","Simpan ke Drive, cadangan data":"Save to Drive, data backup","Isi dari lapangan":"Field input","Pantau & laporan":"Monitor & report","Data S-Curve (sama dengan sheet)":"S-Curve data (same as sheet)","Pengaturan":"Settings","Sesuai jadwal":"On schedule","Perlu ditindaklanjuti":"Needs follow-up","Isi laporan harian":"Fill daily report","Tambah foto":"Add photo","Catat temuan":"Log finding","Catat kas":"Log cash","Target (rencana)":"Target (plan)","Tercapai (aktual)":"Achieved (actual)","Selisih":"Difference","Kecepatan kerja (SPI)":"Work pace (SPI)","Nilai pekerjaan selesai":"Value of work done","Yang seharusnya tercapai minggu ini":"What should be done by this week","Progres nyata di lapangan":"Real progress on site","Minus = di belakang jadwal":"Minus = behind schedule","1,00 = sesuai rencana · di bawah 1 = lambat":"1.00 = on plan · below 1 = slow","Progres aktual × nilai kontrak":"Actual progress × contract value","Target minggu ini":"This week's target","Jumlah pekerja":"Number of workers","Cuaca & jam kerja":"Weather & working hours","Progres hari ini":"Today's progress","— isi volume yang dikerjakan hari ini saja":"— enter only the volume done today","Rencana besok":"Tomorrow's plan","(otomatis dari jadwal)":"(automatic from schedule)","Catatan / kendala":"Notes / issues","Total orang":"Total people","Harian":"Daily","Foto":"Photos","Temuan":"Findings","Menu":"Menu","☾ Gelap":"☾ Dark","☀ Terang":"☀ Light","Kurangi":"Decrease","Tambah":"Increase","Ganti tema tampilan":"Change display theme","Contoh: hujan jam 13.00, material kabel belum datang":"Example: rain at 13.00, cable material not arrived yet","Isi laporan harian atau realisasi untuk mulai memantau progres.":"Fill the daily report or weekly actuals to start tracking progress.","Jadwal siap":"Schedule ready",
 'Project Overview':'Project Overview','Full S-Curve':'Full S-Curve','Realisasi Mingguan':'Weekly Actuals','Dokumentasi':'Documentation','Kas Lapangan':'Site Petty Cash','Data Proyek':'Project Data','Kalkulator':'Calculator','Data':'Data',
 '+ Foto':'+ Photo','+ Item pekerjaan':'+ Work item','+ Item pengadaan':'+ Procurement item','+ Proyek':'+ Project','+ Proyek contoh':'+ Sample project','+ Proyek kosong':'+ Blank project','+ Temuan':'+ Finding','+ Transaksi':'+ Transaction',
 'A. Ringkasan progres':'A. Progress summary','B. Progres pengadaan':'B. Procurement progress','C. Progres pekerjaan':'C. Work progress','D. Aktivitas minggu ini':'D. This week\'s activities','E. Kendala / isu':'E. Issues / constraints','F. Rencana minggu depan':'F. Next week\'s plan',
