@@ -192,7 +192,7 @@ tr.sec td{background:color-mix(in srgb,var(--or) 25%,transparent);font-weight:70
 
 <section id="laporan">
   <div class="card row noprint"><label style="flex:1 1 160px">Minggu laporan <select id="wrWeek"></select></label>
-    <button class="dark" id="btnPrint">Cetak / simpan PDF</button><button id="btnCopyRep">Salin ringkasan</button><button id="btnSaveRep">Simpan ke Drive</button></div>
+    <button class="dark" id="btnPrint">Cetak / simpan PDF</button><button id="btnCopyRep">Salin ringkasan</button><button id="btnSaveRep">Simpan ke Drive</button><button class="pri" id="btnPpt">Unduh PPT Weekly Update</button><a id="pptLink" hidden target="_blank" rel="noopener" style="align-self:center;font-weight:700">Buka PPT di Drive ↗</a></div>
   <p class="muted noprint" id="printMsg"></p>
   <div class="rep" id="rep"></div>
 </section>
@@ -219,6 +219,11 @@ tr.sec td{background:color-mix(in srgb,var(--or) 25%,transparent);font-weight:70
   <div class="items" id="kasList"></div>
 </section>
 
+<section id="form-order">
+  <div class="row" style="justify-content:space-between"><h2>Form Order</h2><button class="pri" id="foNew">+ Form Order</button></div>
+  <p class="muted">Form Permintaan Barang/Jasa (BEL-MCD-FRM01A). Lead time otomatis <b>7 hari kerja</b> — Senin s.d. Sabtu; hari Minggu dan tanggal merah (libur nasional) tidak dihitung. File FO dibuat di folder <b>07. Form Order</b> di Drive.</p>
+  <div id="foEdit"></div><div id="foList"></div>
+</section>
 <section id="kalkulator">
   <h2>Kalkulator PLTS atap</h2>
   <p class="muted">Estimasi awal. Kelebihan listrik PLTS on-grid tidak mengurangi tagihan (Permen ESDM 2/2024), jadi ukuran sistem disesuaikan dengan pemakaian siang hari.</p>
@@ -257,8 +262,8 @@ tr.sec td{background:color-mix(in srgb,var(--or) 25%,transparent);font-weight:70
 <script>
 {
 const KEY='proyekrapi-solar-v1', NW=52;
-const TABS=[['ringkasan','Beranda'],['kurva-s','Kurva S'],['pekerjaan','Construction Progress'],['realisasi','Realisasi Mingguan'],['pengadaan','Procurement Progress'],['bobot','Work Percentage'],['harian','Laporan Harian'],['laporan','Laporan Mingguan'],['punch-list','Punch List'],['dokumentasi','Foto Dokumentasi'],['kas','Kas Lapangan'],['proyek','Data Proyek'],['kalkulator','Kalkulator'],['data','Simpan & Sinkron']];
-const TDESC={ringkasan:'Progres & yang perlu ditindaklanjuti','kurva-s':'Grafik rencana vs aktual',laporan:'Rekap mingguan, cetak PDF',harian:'Pekerja, cuaca, progres hari ini',realisasi:'Isi volume per minggu',dokumentasi:'Foto lapangan + cap tanggal','punch-list':'Temuan & perbaikan',kas:'Pengeluaran & nota',pekerjaan:'Progres per item pekerjaan',pengadaan:'Status PO sampai on site',bobot:'Bobot & nilai pekerjaan',proyek:'Info proyek & jadwal',kalkulator:'Hitung kapasitas & penghematan',data:'Simpan ke Drive, cadangan data'};
+const TABS=[['ringkasan','Beranda'],['kurva-s','Kurva S'],['pekerjaan','Construction Progress'],['realisasi','Realisasi Mingguan'],['pengadaan','Procurement Progress'],['bobot','Work Percentage'],['harian','Laporan Harian'],['laporan','Laporan Mingguan'],['punch-list','Punch List'],['dokumentasi','Foto Dokumentasi'],['kas','Kas Lapangan'],['form-order','Form Order'],['proyek','Data Proyek'],['kalkulator','Kalkulator'],['data','Simpan & Sinkron']];
+const TDESC={ringkasan:'Progres & yang perlu ditindaklanjuti','kurva-s':'Grafik rencana vs aktual',laporan:'Rekap mingguan, cetak PDF',harian:'Pekerja, cuaca, progres hari ini',realisasi:'Isi volume per minggu',dokumentasi:'Foto lapangan + cap tanggal','punch-list':'Temuan & perbaikan',kas:'Pengeluaran & nota','form-order':'Permintaan barang, lead time otomatis',pekerjaan:'Progres per item pekerjaan',pengadaan:'Status PO sampai on site',bobot:'Bobot & nilai pekerjaan',proyek:'Info proyek & jadwal',kalkulator:'Hitung kapasitas & penghematan',data:'Simpan ke Drive, cadangan data'};
 const TMAIN=['ringkasan','harian','dokumentasi','punch-list','kurva-s','laporan'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -311,7 +316,7 @@ function sample(){
 }
 function blank(){const s=sample();return {id:uid(),sample:false,info:{name:'',client:'',consultant:'',code:'',loc:'',kwp:'',start:'',finish:'',budget:'',contractor:'',prepared:'',checked:'',update:ds(todayN()),wProc:0.3},ms:[0.1,0.2,0.4,0.3],proc:[],work:[],punch:[],kas:[],dok:[],kasPagu:'',notes:{},calc:s.calc}}
 const uid=()=>Math.random().toString(36).slice(2,10);
-const fix=o=>{o.id=o.id||uid();if(o.info&&o.info.dbSheet==='1tyYdHhW-17VTb0TQLFlbKF8kxQlp-toSWb6Mbz0OjsY'){if(!o.info.dbMH)o.info.dbMH='1MX_tVMrlAgH8NDaZPYT2FNyS7shvBdvprmxGDdDolvc';if(!o.info.dbWeekly)o.info.dbWeekly='1UFXNxkAT0bQ5d_EN98lICBix0MuZfiZ0'}if(o.info&&window.PR_KAS&&!o.info.dbKas&&o.info.dbSheet&&o.info.dbSheet===window.PR_REMOTE)o.info.dbKas=window.PR_KAS;o.notes=o.notes||{};o.calc=o.calc||sample().calc;o.punch=o.punch||[];o.kas=o.kas||[];o.dok=o.dok||[];if(o.kasPagu==null)o.kasPagu='';o.proc=o.proc||[];o.work=(o.work||[]).map(w=>({...w,real:w.real||{}}));o.ms=o.ms||[.1,.2,.4,.3];o.daily=o.daily||{};return o};
+const fix=o=>{o.id=o.id||uid();if(o.info&&o.info.dbSheet==='1tyYdHhW-17VTb0TQLFlbKF8kxQlp-toSWb6Mbz0OjsY'){if(!o.info.dbMH)o.info.dbMH='1MX_tVMrlAgH8NDaZPYT2FNyS7shvBdvprmxGDdDolvc';if(!o.info.dbWeekly)o.info.dbWeekly='1UFXNxkAT0bQ5d_EN98lICBix0MuZfiZ0';if(!o.info.dbFO)o.info.dbFO='1vKJqRqHF8b6GXbXU9TcofLRSi7S-aBsy';if(!o.info.dbFOT)o.info.dbFOT='1-QmSFiDtjASpxPWROEJebt8RL2AQ7bTNYtp0ZUoIUm0'}o.fo=o.fo||[];if(o.info&&window.PR_KAS&&!o.info.dbKas&&o.info.dbSheet&&o.info.dbSheet===window.PR_REMOTE)o.info.dbKas=window.PR_KAS;o.notes=o.notes||{};o.calc=o.calc||sample().calc;o.punch=o.punch||[];o.kas=o.kas||[];o.dok=o.dok||[];if(o.kasPagu==null)o.kasPagu='';o.proc=o.proc||[];o.work=(o.work||[]).map(w=>({...w,real:w.real||{}}));o.ms=o.ms||[.1,.2,.4,.3];o.daily=o.daily||{};return o};
 let DB=null;
 try{DB=JSON.parse(localStorage.getItem(KEY))}catch(e){DB=null}
 if(DB&&DB.info)DB={cur:0,projects:[DB]};
@@ -404,7 +409,7 @@ function renderAll(){
   $('pgList').innerHTML=M.proc.map(p=>`<div class="li"><span>${esc(p.item)}</span><span class="st ${p.status.split(' ')[0]}">${esc(p.status)}</span><div class="bar o"><i style="width:${p.prog*100}%"></i></div></div>`).join('')||'<p class="muted">Belum ada item.</p>';
   $('wkList').innerHTML=M.work.map(w=>`<div class="li"><span>${esc(w.item)}</span><span class="muted">${pct(w.act,0)} / ${pct(w.plan,0)}</span><div class="bar"><i style="width:${w.act*100}%"></i></div></div>`).join('')||'<p class="muted">Belum ada item.</p>';
   drawCharts=()=>{chart($('chart1'),M);chart($('chart2'),M)};drawCharts();
-  renderInfo(M);renderProc(M);renderWork(M);renderBobot(M);renderHarian(M);renderReal(M);renderKurva(M);renderReport(M);renderPunch();renderKas();renderDok();renderCalc();if(typeof renderDB==='function'&&$('dbForm'))try{renderDB()}catch(e){}
+  renderInfo(M);renderProc(M);renderWork(M);renderBobot(M);renderHarian(M);renderReal(M);renderKurva(M);renderReport(M);renderPunch();renderKas();renderDok();renderCalc();try{renderFO()}catch(e){console.warn(e)}if(typeof renderDB==='function'&&$('dbForm'))try{renderDB()}catch(e){}
 }
 let drawCharts=()=>{};
 
@@ -430,7 +435,7 @@ function renderProc(M){
   $('msForm').innerHTML=MSN.map((n,k)=>`<label>${n} (%)<input type="number" data-ms="${k}" value="${Math.round((+S.ms[k]||0)*100)}"></label>`).join('');
   const t=S.ms.reduce((a,b)=>a+(+b||0),0);$('msChk').innerHTML=Math.abs(t-1)<1e-6?'<span class="grn">Total 100% — OK</span>':`<span class="red">Total ${Math.round(t*100)}% — harus 100%</span>`;
   $('procList').innerHTML=M.proc.map((p,i)=>`<button class="it" data-edit="proc" data-ix="${i}"><div class="t"><span>${esc(p.item)}</span><span class="st ${p.status.split(' ')[0]}">${esc(p.status)}</span></div>
-    <div class="s"><span>${num(p.qty)} ${esc(p.unit)}</span><span>Bobot global ${pct(p.bg)}</span><span>Rencana tiba ${fd(dn(p.pa))}</span><span>Progres ${pct(p.prog,0)}</span></div>
+    <div class="s"><span>${num(p.qty)} ${esc(p.unit)}</span><span>Bobot global ${pct(p.bg)}</span><span>Rencana tiba ${fd(dn(p.pa))}</span><span>Progres ${pct(p.prog,0)}</span>${p.fo?`<span><b>FO ${esc(p.fo)}</b></span>`:''}</div>
     <div class="ms">${[p.po,p.dp,p.rd,p.os].map((d,k)=>`<span class="${d?'y':''}">${['PO','DP','Ready','On site'][k]} · ${d?'✓ Done '+fd(dn(d)):'Not Yet'}</span>`).join('')}</div></button>`).join('')||'<p class="muted">Belum ada item pengadaan.</p>';
 }
 function catsOf(M){const L=(S.info&&S.info.ssb)||window.PR_SSB;let C=[];
@@ -562,6 +567,181 @@ function renderReport(M){
   repText=`Weekly Report ${I.name} — W${w} (${W.s!=null?fd(W.s)+' – '+fd(W.e):''})\nRencana ${pct(pc)} | Aktual ${ac==null?'–':pct(ac)} | Deviasi ${ac==null?'–':pct(ac-pc)} | ${ac==null?'':(ac+5e-5>=pc?'On Track':'Lagging')}\nPengadaan ${pct(lp,1)} | Pekerjaan ${pct(lk,1)} | Punch open ${open}`;
 }
 let repText='';
+// ================= PPT WEEKLY UPDATE (format Weekly Update SSB) =================
+function loadPptx(){if(window.PptxGenJS)return Promise.resolve();return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';s.onload=()=>res();s.onerror=()=>rej(new Error('Gagal memuat pembuat PPT — periksa koneksi internet'));document.head.appendChild(s)})}
+const MONL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const fdl2=n=>{if(n==null)return '–';const d=new Date(n*864e5);return d.getUTCDate()+' '+MONL[d.getUTCMonth()]+' '+d.getUTCFullYear()};
+const fds=n=>{if(n==null)return '';const d=new Date(n*864e5);return String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'/'+d.getUTCFullYear()};
+function weekData(M,w){const W=M.wk[w-1]||{},j=w-1,s=W.s,e=W.e,days=[];
+  if(s!=null)for(let d=s;d<=e;d++){const R=(S.daily||{})[ds(d)];if(R)days.push([d,R])}
+  const allDays=Object.keys(S.daily||{}).filter(k=>dn(k)!=null&&(e==null||dn(k)<=e)).map(k=>[dn(k),S.daily[k]]);
+  const mh=L=>L.reduce((a,[d,R])=>{const J=jamEff(R,d),p=(R.mp||[]).reduce((x,y)=>x+(+y||0),0);return a+(J?J.h*p:0)},0);
+  const sum=(L,f)=>L.reduce((a,[d,R])=>a+(+R[f]||0),0);
+  const peak=MPR.map((_,k)=>days.reduce((a,[d,R])=>Math.max(a,+(R.mp||[])[k]||0),0));
+  const tot=days.reduce((a,[d,R])=>Math.max(a,(R.mp||[]).reduce((x,y)=>x+(+y||0),0)),0);
+  return {W,s,e,days,mhW:mh(days),mhT:mh(allDays),ltiW:sum(days,'lti'),ltiT:sum(allDays,'lti'),p3kW:sum(days,'p3k'),p3kT:sum(allDays,'p3k'),hjW:sum(days,'hujan'),hjT:sum(allDays,'hujan'),peak,tot}}
+async function makePpt(w){await loadPptx();const M=model(),I=M.I,D=weekData(M,w),j=w-1,pc=M.PC[j]||0,ac=M.AC[j]??0;
+  const P=new PptxGenJS();P.layout='LAYOUT_WIDE';P.author=I.prepared||'';P.company=I.contractor||'';P.title='Weekly update W'+w;
+  const G='1E7B4A',GL='E2EFDA',INK='1F1F1F',MUT='595959',F='Calibri';
+  const logo=(I.logo&&/^data:image/.test(I.logo))?I.logo.replace(/^data:/,''):null;
+  const conf='This information is confidential and was prepared by '+(I.contractor||'PT. Bumi Enviro Lestari')+' solely for the use of '+(I.client||'the project owner')+'; it is not to be relied on by any 3rd party without '+(I.contractor||'PT. Bumi Enviro Lestari')+'\u2019s prior written consent';
+  let pg=1;const per=(D.s!=null?fds(D.s)+' \u2013 '+fds(D.e):'');
+  const base=(title)=>{const s=P.addSlide();s.background={color:'FFFFFF'};pg++;
+    s.addText(title,{x:.35,y:.25,w:10,h:.5,fontFace:F,fontSize:22,bold:true,color:INK});
+    s.addShape(P.ShapeType.line,{x:.35,y:.8,w:12.63,h:0,line:{color:G,width:2.25}});
+    s.addShape(P.ShapeType.line,{x:.35,y:7.0,w:12.63,h:0,line:{color:'BFBFBF',width:.75}});
+    s.addText(conf,{x:.35,y:7.03,w:10.5,h:.3,fontFace:F,fontSize:7,color:'8C8C8C'});
+    if(logo)s.addImage({data:logo,x:11.75,y:7.04,w:.9,h:.3,sizing:{type:'contain',w:.9,h:.3}});
+    s.addText(String(pg),{x:12.65,y:7.03,w:.35,h:.3,fontFace:F,fontSize:9,color:MUT,align:'right'});return s};
+  const hdr=(a)=>a.map(t=>({text:t,options:{bold:true,color:'FFFFFF',fill:{color:G},align:'center',valign:'middle'}}));
+  const band=(rows)=>rows.map((r,i)=>r.map(c=>typeof c==='object'&&c&&c.text!=null?{text:String(c.text),options:Object.assign({fill:{color:i%2?'FFFFFF':GL}},c.options||{})}:{text:String(c??''),options:{fill:{color:i%2?'FFFFFF':GL}}}));
+  const tblOpt=(o)=>Object.assign({fontFace:F,fontSize:10,color:INK,border:{type:'solid',pt:.5,color:'BFBFBF'},valign:'middle',margin:.04,autoPage:false},o);
+  // 1. Cover
+  {const s=P.addSlide();s.background={color:'FFFFFF'};
+    const nm=(I.name||'').replace(/^PLTS\s+On-?Grid\s+/i,'').replace(/\s*\d+[,.]?\d*\s*kWp$/i,'');
+    s.addText([{text:'Weekly update \u2013 '+nm,options:{breakLine:true}},{text:'On-grid Solar PV '+(I.kwp?num(I.kwp)+' kWp ':'')+'Project',options:{breakLine:true}},{text:(D.s!=null?fdl2(D.s)+' \u2013 '+fdl2(D.e):'')+' (Week '+String(w).padStart(2,'0')+')',options:{fontSize:15,color:MUT}}],
+      {x:.35,y:1.2,w:7.6,h:2.3,valign:'bottom',fontFace:F,fontSize:24,bold:true,color:INK,fit:'shrink',paraSpaceAfter:2});
+    if(logo)s.addImage({data:logo,x:4.6,y:3.7,w:2.6,h:.8,sizing:{type:'contain',w:2.6,h:.8}});
+    s.addShape(P.ShapeType.line,{x:0,y:4.75,w:7.9,h:0,line:{color:G,width:2.25}});
+    s.addText((I.code||'')+(I.client?' \u00b7 '+I.client:''),{x:.35,y:4.9,w:7.6,h:.35,fontFace:F,fontSize:12,color:MUT})}
+  // 2. Agenda
+  {const s=P.addSlide();pg++;const A=['Progress overview','S-curve Report','Update Progress & Procurement','Completed, on-progress, and upcoming tasks update','Work documentation','Issues','HSE'];
+    s.addText('A G E N D A',{x:3.0,y:1.0,w:2,h:.4,fontFace:F,fontSize:11,bold:true,color:INK});
+    s.addShape(P.ShapeType.line,{x:5.1,y:.6,w:0,h:6.0,line:{color:G,width:2}});
+    A.forEach((t,i)=>{const y=.6+i*.8;s.addShape(P.ShapeType.line,{x:5.5,y,w:6.3,h:0,line:{color:'BFBFBF',width:.75}});s.addText(t,{x:5.5,y:y+.12,w:6.3,h:.5,fontFace:F,fontSize:16,color:INK})});
+    s.addShape(P.ShapeType.line,{x:5.5,y:.6+A.length*.8,w:6.3,h:0,line:{color:'BFBFBF',width:.75}})}
+  // 3. Project overview
+  {const s=base('Project overview');const st=M.status==='Lagging'?'On Progress \u2013 Lagging '+pct(ac-pc,2):'On Progress \u2013 On Track';
+    const R=[['Project Name',I.name],['Project Code',I.code],['Project Manager',I.checked],['Site Manager (SM)',I.prepared],['Client',I.client],['Contractor',I.contractor],['Location',I.loc],['Capacity',I.kwp?num(I.kwp)+' kWp':''],['Project duration',(I.start?fdl2(dn(I.start)):'')+' \u2013 '+(I.finish?fdl2(dn(I.finish)):'')],['Current Status',st]];
+    s.addTable(R.map(r=>[{text:r[0],options:{bold:true}},{text:':'},{text:String(r[1]||'-')}]),tblOpt({x:.5,y:1.2,w:6.8,colW:[2.0,.3,4.5],fontSize:11,border:{type:'none'},rowH:.42}));
+    R.forEach((_,i)=>s.addShape(P.ShapeType.line,{x:.5,y:1.2+(i+1)*.42,w:6.8,h:0,line:{color:'D9D9D9',width:.5}}));
+    const ph=(S.dok||[]).filter(d=>/^data:image/.test(d.foto||'')).slice(-1)[0];
+    if(ph)s.addImage({data:ph.foto.replace(/^data:/,''),x:7.8,y:1.2,w:5,h:4.2,sizing:{type:'contain',w:5,h:4.2}})}
+  // 4. Progress overview (HSE + manpower)
+  {const s=base('Progress overview');
+    s.addText('HSE Performance',{x:.5,y:1.1,w:5.8,h:.4,fontFace:F,fontSize:13,bold:true,color:INK});
+    s.addTable([hdr(['Description','','This week','Project to date']),...band([['Safe Man Hours',':',num(Math.round(D.ltiW?0:D.mhW)),num(Math.round(D.ltiT?0:D.mhT))],['Lost Time Injury (LTI)',':',D.ltiW,D.ltiT],['First Aid Case (P3K)',':',D.p3kW,D.p3kT],['Stop work due to rain (hours)',':',num(D.hjW),num(D.hjT)]])],tblOpt({x:.5,y:1.55,w:5.8,colW:[2.6,.3,1.45,1.45],rowH:.4}));
+    s.addText('Manpower \u2013 '+D.tot+' pax',{x:7.0,y:1.1,w:5.8,h:.4,fontFace:F,fontSize:13,bold:true,color:INK});
+    s.addTable([hdr(['Role','','Total']),...band(MPR.map((r,k)=>[r,':',D.peak[k]+' pax']))],tblOpt({x:7.0,y:1.55,w:5.8,colW:[3.6,.3,1.9],rowH:.4}));
+    s.addText('Manpower = jumlah orang terbanyak dalam satu hari pada minggu ini (dari Daily Report). Safe man hours = orang \u00d7 jam efektif, selama tidak ada LTI.',{x:.5,y:6.3,w:12.3,h:.4,fontFace:F,fontSize:9,italic:true,color:MUT})}
+  // 5. S-curve
+  {const s=base('S-curve Report');const n=Math.max(w,M.nw),lab=M.wk.slice(0,M.nw).map(W=>'W'+W.w);
+    const plan=M.PC.slice(0,M.nw).map(v=>Math.round((v||0)*10000)/100),act=M.AC.slice(0,M.nw).map((v,i)=>i<w&&v!=null?Math.round(v*10000)/100:null);
+    s.addChart(P.ChartType.line,[{name:'Plan',labels:lab,values:plan},{name:'Actual',labels:lab,values:act}],{x:.4,y:1.0,w:9.4,h:5.8,chartColors:['1F3A5F','C0271C'],lineSize:2.5,lineDataSymbol:'circle',lineDataSymbolSize:5,valAxisMaxVal:100,valAxisMinVal:0,valAxisLabelFormatCode:'0"%"',showLegend:true,legendPos:'b',legendFontSize:11,catAxisLabelFontSize:10,valAxisLabelFontSize:10,valGridLine:{color:'E5E5E5',size:.5},catGridLine:{style:'none'}});
+    const box=(t,v,y,c)=>{s.addText(t,{x:10.2,y,w:2.6,h:.35,fontFace:F,fontSize:13,bold:true,align:'center',color:INK});s.addText(v,{x:10.2,y:y+.38,w:2.6,h:.55,fontFace:F,fontSize:20,bold:true,align:'center',color:c,line:{color:G,width:1.5},fill:{color:'FFFFFF'}})};
+    box('Plan',pct(pc,2),1.5,INK);box('Progress',pct(ac,2),2.8,INK);box('Deviation',(ac-pc>=0?'+':'')+pct(ac-pc,2),4.1,ac+5e-5>=pc?G:'C0271C');
+    s.addText(ac+5e-5>=pc?'On Track':'Lagging',{x:10.2,y:5.3,w:2.6,h:.4,fontFace:F,fontSize:14,bold:true,align:'center',color:ac+5e-5>=pc?G:'C0271C'})}
+  // 6. Update progress
+  {const s=base('Update Progress');const SM={'Selesai':'Completed','Terlambat':'Delayed','On Track':'On Track','Belum mulai':'Not Started'};
+    const R=M.work.map((x,i)=>{const prev=M.realCum(x,w-1),now=+(x.real||{})[w]||0,cum=prev+now,v=+x.vol||0,a=v?Math.min(1,cum/v):0,pf=M.planFrac(x,w);
+      const stt=w===M.cur&&SM[x.status]?SM[x.status]:(a>=1?'Completed':(a+1e-4<pf?'Delayed':(pf>0||a>0?'On Track':'Not Started')));
+      return [i+1,{text:x.item,options:{align:'left'}},num(v),x.unit||'',num(now),num(cum),pct(a,0),pct(pf,0),{text:stt,options:{bold:true,color:stt==='Delayed'?'C0271C':stt==='Completed'?G:INK}}]});
+    const fs=R.length>20?7.5:9;
+    s.addTable([hdr(['No','Item Pekerjaan','Qty','Unit','This week','Cumulative','Actual','Plan','Status']),...band(R)],tblOpt({x:.35,y:.95,w:12.63,colW:[.45,5.4,.8,.8,1.0,1.1,.9,.9,1.28],fontSize:fs,rowH:Math.min(.3,5.9/(R.length+1)),align:'center'}))}
+  // 7. Update procurement
+  {const s=base('Update Procurement');const R=M.proc.map((p,i)=>{const d=[p.po,p.dp,p.rd,p.os].map(dn),pr=M.procAt(p,D.e??0);
+      return [i+1,{text:p.item,options:{align:'left'}},num(p.qty)+' '+(p.unit||''),...d.map(x=>x!=null&&D.e!=null&&x<=D.e?{text:'Done',options:{color:G,bold:true}}:'Not Yet'),pct(pr,0),fds(dn(p.pa)),fds(dn(p.os)),{text:p.status,options:{bold:true,color:/terlambat|Delayed/i.test(p.status)?'C0271C':G}}]});
+    s.addTable([hdr(['No','Item Description','Qty','PO','DP','Ready','On Site','Progress','Plan arrival','Arrived','Status']),...band(R)],tblOpt({x:.35,y:.95,w:12.63,colW:[.4,4.3,.9,.75,.75,.75,.8,.85,1.13,1.0,1.0],fontSize:9,rowH:.42,align:'center'}))}
+  // 8-10. Completed / ongoing / upcoming
+  {const e=D.e,s0=D.s,next0=e!=null?e+1:null,next1=e!=null?e+7:null;
+    const items=M.work.map(x=>{const v=+x.vol||0,cum=M.realCum(x,w),a=v?cum/v:0,prev=M.realCum(x,w-1),pa=v?prev/v:0;return {x,a,pa,f:dn(x.f),st:dn(x.s)}});
+    const done=items.filter(o=>o.a>=1-1e-6&&o.pa<1-1e-6);
+    const ong=items.filter(o=>o.a<1-1e-6&&(o.a>0||(o.st!=null&&e!=null&&o.st<=e)));
+    const up=items.filter(o=>o.a<=0&&o.st!=null&&next0!=null&&o.st>=next0&&o.st<=next1);
+    const page=(title,sub,L,stf)=>{const s=base(title);s.addText(sub,{x:.35,y:.9,w:7,h:.35,fontFace:F,fontSize:12,bold:true,color:INK});
+      s.addShape(P.ShapeType.line,{x:.35,y:1.25,w:6.5,h:0,line:{color:INK,width:.75}});
+      const rows=L.map(o=>[{text:o.x.item,options:{align:'left'}},fds(o.f),stf(o)]);while(rows.length<10)rows.push(['','','']);
+      s.addTable([hdr(['Task','Target completion date','Target Status']),...band(rows)],tblOpt({x:.35,y:1.4,w:9.2,colW:[5.6,1.8,1.8],fontSize:rows.length>16?8:10,rowH:Math.min(.36,5.4/(rows.length+1)),align:'center'}))};
+    page('Completed, on-progress, and upcoming tasks update','Completed ('+per+')',done,()=>({text:'Done',options:{color:G,bold:true}}));
+    const ref=w===M.cur?Math.min(e??todayN(),(M.up??todayN())):e;
+    page('Completed, on-progress, and upcoming tasks update','Ongoing ('+per+')',ong,o=>o.f!=null&&ref!=null&&o.f+1<ref?{text:'Delayed',options:{color:'C0271C',bold:true}}:'Open');
+    page('Completed, on-progress, and upcoming tasks update','Upcoming tasks next week ('+(next0!=null?fds(next0)+' \u2013 '+fds(next1):'')+')',up,()=>'')}
+  // 11. Work documentation
+  {const s=base('Work Documentation');const ph=(S.dok||[]).filter(d=>/^data:image/.test(d.foto||'')&&(D.s==null||(dn(d.date)!=null&&dn(d.date)>=D.s&&dn(d.date)<=D.e)));
+    const L=(ph.length?ph:(S.dok||[]).filter(d=>/^data:image/.test(d.foto||''))).slice(-6);
+    if(!L.length)s.addText('Belum ada foto dokumentasi pada minggu ini.',{x:.5,y:3,w:12,h:.5,fontFace:F,fontSize:14,color:MUT,align:'center'});
+    L.forEach((d,i)=>{const x=.6+(i%3)*4.2,y=1.05+Math.floor(i/3)*2.95;s.addImage({data:d.foto.replace(/^data:/,''),x,y,w:3.8,h:2.3,sizing:{type:'contain',w:3.8,h:2.3}});
+      s.addText((d.item&&d.item!==UMUM?d.item:'')+(d.note?(d.item&&d.item!==UMUM?' \u2013 ':'')+d.note:'')||fds(dn(d.date)),{x,y:y+2.32,w:3.8,h:.45,fontFace:F,fontSize:10,bold:true,align:'center',color:INK})})}
+  // 12-13. Issues
+  {const s=base('Issues');const op=S.punch.filter(p=>p.status!=='Closed');const k=(S.notes||{})[w+'-k'];
+    const rows=op.map((p,i)=>[i+1,{text:p.desc||'',options:{align:'left'}},p.cat||'',p.area||'',p.status||'',{text:'PIC '+(p.pic||'-')+(p.due?' \u00b7 target '+fds(dn(p.due)):''),options:{align:'left'}},(p.before||p.beforeUrl)?'See next slide':'-']);
+    if(k)rows.push([rows.length+1,{text:k,options:{align:'left'}},'','','Open','','-']);
+    while(rows.length<3)rows.push([rows.length+1,'','','','','','']);
+    s.addTable([hdr(['No','Challenges or issues','Scope','Work Area','Status','Remarks','Documentation']),...rows.map(r=>r.map(c=>typeof c==='object'?c:{text:String(c)}))],tblOpt({x:.35,y:1.0,w:12.63,colW:[.5,4.0,1.3,1.6,1.1,2.6,1.53],fontSize:10,rowH:Math.min(1.2,5.6/(rows.length+1)),align:'center'}));
+    const withPh=op.filter(p=>/^data:image/.test(p.before||'')||/^data:image/.test(p.after||''));
+    withPh.slice(0,6).forEach((p,i)=>{const t=base('Issues Documentation No. '+(op.indexOf(p)+1));t.addText(p.desc||'',{x:.5,y:.95,w:12,h:.4,fontFace:F,fontSize:13,color:INK});
+      [['Before',p.before],['After',p.after]].forEach(([l,d],k2)=>{if(!/^data:image/.test(d||''))return;t.addImage({data:d.replace(/^data:/,''),x:.8+k2*6.2,y:1.5,w:5.6,h:4.7,sizing:{type:'contain',w:5.6,h:4.7}});t.addText(l,{x:.8+k2*6.2,y:6.25,w:5.6,h:.4,fontFace:F,fontSize:12,bold:true,align:'center'})})})}
+  // 14. Closing
+  {const s=P.addSlide();s.background={color:'FFFFFF'};if(logo)s.addImage({data:logo,x:4.4,y:2.6,w:4.5,h:1.6,sizing:{type:'contain',w:4.5,h:1.6}});
+    s.addText('Thank you',{x:3.5,y:4.5,w:6.3,h:.6,fontFace:F,fontSize:22,bold:true,align:'center',color:G})}
+  const name=fname('Weekly Update '+(I.code||'')+' W'+String(w).padStart(2,'0')+' ('+(D.s!=null?fds(D.s).replace(/\//g,'-')+' sd '+fds(D.e).replace(/\//g,'-'):'')+').pptx');
+  return {P,name}}
+$('btnPpt').onclick=async()=>{const I=S.info,b=$('btnPpt');b.disabled=true;$('printMsg').textContent='Membuat PPT Weekly Update W'+wrW+'…';
+  try{const {P,name}=await makePpt(wrW);const b64=await P.write({outputType:'base64'});
+    let msg='PPT dibuat: '+name;
+    if(I.dbWeekly&&dbOn()){$('printMsg').textContent='Menyimpan PPT ke folder Weekly Report…';
+      const p=await call(GD,'create_file',{title:name,parentId:I.dbWeekly,contentMimeType:'application/vnd.openxmlformats-officedocument.presentationml.presentation',base64Content:b64,disableConversionToGoogleType:true});
+      const x=(p&&p.id)?p:(p&&p.content)||{};msg='Tersimpan di folder Weekly Report: '+name+(x.viewUrl?' ✓':'');if(x.viewUrl){$('pptLink').href=x.viewUrl;$('pptLink').hidden=false}}
+    try{const a=document.createElement('a');a.href='data:application/vnd.openxmlformats-officedocument.presentationml.presentation;base64,'+b64;a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
+    $('printMsg').textContent=msg}catch(e){$('printMsg').textContent='Gagal membuat PPT: '+((e&&e.message)||errTxt(e))}finally{b.disabled=false}};
+
+// ================= FORM ORDER (Form Permintaan Barang/Jasa BEL-MCD-FRM01A) =================
+// Libur nasional (tanggal merah) SKB 3 Menteri 2026 & 2027 — dilewati saat menghitung lead time
+const LIBUR=new Set(['2026-01-01','2026-01-16','2026-02-17','2026-03-19','2026-03-21','2026-03-22','2026-04-03','2026-04-05','2026-05-01','2026-05-14','2026-05-27','2026-05-31','2026-06-01','2026-06-16','2026-08-17','2026-08-25','2026-12-25',
+  '2027-01-01','2027-01-05','2027-02-06','2027-03-08','2027-03-10','2027-03-11','2027-03-26','2027-03-28','2027-05-01','2027-05-06','2027-05-17','2027-05-20','2027-06-01','2027-06-06','2027-08-15','2027-08-17','2027-12-25','2027-12-26']);
+const FO_LT=7;
+function addWD(d0,n){let d=dn(d0);if(d==null)return null;let k=0;while(k<n){d++;const wd=new Date(d*864e5).getUTCDay();if(wd===0||LIBUR.has(ds(d)))continue;k++}return d}
+const FO_ROWS=12;let foEd=null;
+const foBlank=()=>({no:'FO/'+(S.info.code||'PRJ')+'/'+String((S.fo||[]).length+1).padStart(3,'0'),date:ds(todayN()),urgent:'Urgent',dari:'Proyek / Site '+(S.info.code||''),untuk:'Proyek '+(S.info.name||''),items:[{nama:'',spek:'',qty:'',unit:'',harga:'',pr:'',ket:'',pi:''}]});
+function renderFO(){if(!$('foList'))return;S.fo=S.fo||[];
+  if(foEd){const d=foEd.d,lt=addWD(d.date,FO_LT);const procOpt=v=>'<option value="">— ketik manual —</option>'+S.proc.map((p,i)=>`<option value="${i}" ${String(v)===String(i)?'selected':''}>${esc(p.item)}</option>`).join('');
+    const late=d.items.filter(it=>it.pi!==''&&S.proc[it.pi]&&dn(S.proc[it.pi].pa)!=null&&lt!=null&&dn(S.proc[it.pi].pa)<lt).map(it=>S.proc[it.pi]);
+    $('foEdit').innerHTML=`<div class="card"><h3>${foEd.i<0?'Form Order baru':'Ubah Form Order'}</h3>
+      <div class="form"><label>No Order<input data-fo="no" value="${esc(d.no)}"></label><label>Tanggal order<input type="date" data-fo="date" value="${esc(d.date)}"></label>
+      <label>Urgent / Tidak Urgent<select data-fo="urgent">${['Urgent','Tidak Urgent'].map(x=>`<option ${x===d.urgent?'selected':''}>${x}</option>`).join('')}</select></label>
+      <label>Dari bagian<input data-fo="dari" value="${esc(d.dari)}"></label><label>Peruntukan<input data-fo="untuk" value="${esc(d.untuk)}"></label></div>
+      <p class="lead" style="margin:14px 0 4px">Lead time: <b id="foLT">${lt!=null?fdl(lt):'–'}</b> <span class="muted">(${FO_LT} hari kerja, Senin–Sabtu; Minggu & tanggal merah dilewati)</span></p>
+      ${late.length?`<p class="red" style="margin:0 0 8px">⚠ Rencana tiba di Procurement lebih cepat dari lead time: ${late.map(p=>esc(p.item.split(' (')[0])+' ('+fd(dn(p.pa))+')').join(', ')}</p>`:''}
+      <h4 style="margin:14px 0 6px">Barang / jasa (maks. ${FO_ROWS} baris)</h4>
+      ${d.items.map((it,r)=>`<div class="card foi" style="background:var(--bg)"><div class="row" style="justify-content:space-between"><b>Barang ${r+1}</b><button type="button" data-fodel="${r}" aria-label="Hapus barang ${r+1}">Hapus</button></div>
+        <div class="form"><label>Ambil dari Procurement<select data-foi="${r}:pi">${procOpt(it.pi)}</select></label><label>Nama barang<input data-foi="${r}:nama" value="${esc(it.nama)}"></label>
+        <label>Spek / ukuran / tipe<input data-foi="${r}:spek" value="${esc(it.spek)}"></label><label>Quantity<input type="number" inputmode="decimal" data-foi="${r}:qty" value="${esc(it.qty)}"></label>
+        <label>Unit<input data-foi="${r}:unit" value="${esc(it.unit)}"></label><label>Harga (Rp)<input type="number" inputmode="numeric" data-foi="${r}:harga" value="${esc(it.harga)}"></label>
+        <label>No. PR<input data-foi="${r}:pr" value="${esc(it.pr)}"></label><label>Keterangan<input data-foi="${r}:ket" value="${esc(it.ket)}"></label></div></div>`).join('')}
+      <div class="row"><button type="button" id="foAdd" ${d.items.length>=FO_ROWS?'disabled':''}>+ Barang</button></div>
+      <div class="row" style="margin-top:14px;justify-content:flex-end"><button type="button" id="foCancel">Batal</button><button type="button" id="foDraft">Simpan draft</button><button type="button" class="pri" id="foSave">Simpan & buat file di Drive</button></div>
+      <p class="muted" id="foMsg"></p></div>`}else $('foEdit').innerHTML='';
+  $('foList').innerHTML=S.fo.map((f,i)=>{const lt=addWD(f.date,FO_LT);return `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(f.no)}</b><span class="st ${f.url?'Selesai':'On'}">${f.url?'File di Drive':'Draft'}</span></div>
+    <div class="muted">Order ${fdl(dn(f.date))} · lead time <b>${lt!=null?fdl(lt):'–'}</b> · ${esc(f.urgent)} · ${f.items.filter(x=>x.nama).length} barang</div>
+    <div style="margin:6px 0">${f.items.filter(x=>x.nama).map(x=>'• '+esc(x.nama)+' — '+esc(String(x.qty||''))+' '+esc(x.unit||'')).join('<br>')}</div>
+    <div class="row">${f.url?`<a class="pri" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:var(--or);color:#1b1206;font-weight:700;text-decoration:none" href="${esc(f.url)}" target="_blank" rel="noopener">Buka file FO ↗</a>`:''}<button type="button" data-foed="${i}">Ubah</button></div></div>`}).join('')||(foEd?'':'<p class="muted">Belum ada Form Order. Tekan “+ Form Order”.</p>')}
+document.addEventListener('input',e=>{const t=e.target;if(!foEd||!t.dataset)return;
+  if(t.dataset.fo){foEd.d[t.dataset.fo]=t.value;if(t.dataset.fo==='date'){const lt=addWD(t.value,FO_LT);if($('foLT'))$('foLT').textContent=lt!=null?fdl(lt):'–'}}
+  else if(t.dataset.foi){const [r,k]=t.dataset.foi.split(':');const it=foEd.d.items[+r];if(!it)return;it[k]=t.value;
+    if(k==='pi'&&t.value!==''){const p=S.proc[+t.value];if(p){it.nama=p.item;it.qty=p.qty;it.unit=p.unit;it.spek=p.brand||'';it.harga=p.value&&p.qty?Math.round(p.value/p.qty):'';it.ket=p.vendor?'Vendor: '+p.vendor:''}renderFO()}}});
+document.addEventListener('change',e=>{const t=e.target;if(foEd&&t.dataset&&(t.dataset.fo==='date'||t.dataset.fo==='urgent'))renderFO()});
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('#foNew,#foAdd,#foCancel,#foDraft,#foSave,[data-fodel],[data-foed]');if(!t)return;
+  if(t.id==='foNew'){foEd={i:-1,d:foBlank()};renderFO();$('foEdit').scrollIntoView({block:'start'});return}
+  if(t.dataset.foed!=null){foEd={i:+t.dataset.foed,d:JSON.parse(JSON.stringify(S.fo[+t.dataset.foed]))};renderFO();$('foEdit').scrollIntoView({block:'start'});return}
+  if(t.id==='foAdd'){foEd.d.items.push({nama:'',spek:'',qty:'',unit:'',harga:'',pr:'',ket:'',pi:''});renderFO();return}
+  if(t.dataset.fodel!=null){foEd.d.items.splice(+t.dataset.fodel,1);if(!foEd.d.items.length)foEd.d.items.push({nama:'',spek:'',qty:'',unit:'',harga:'',pr:'',ket:'',pi:''});renderFO();return}
+  if(t.id==='foCancel'){foEd=null;renderFO();return}
+  const d=foEd.d;d.items=d.items.filter((x,i)=>x.nama||i===0);
+  const keep=()=>{S.fo=S.fo||[];if(foEd.i<0){S.fo.push(d);foEd.i=S.fo.length-1}else S.fo[foEd.i]=d;
+    d.items.forEach(it=>{if(it.pi!==''&&S.proc[it.pi])S.proc[it.pi].fo=d.no});dirty();save()};
+  if(t.id==='foDraft'){keep();foEd=null;renderAll();return}
+  if(!d.items.some(x=>x.nama)){$('foMsg').textContent='Isi minimal satu nama barang.';return}
+  const I=S.info;if(!dbOn()||!I.dbFO||!I.dbFOT){keep();$('foMsg').textContent='Tersimpan di aplikasi. Untuk membuat file, isi ID folder & template Form Order di menu Simpan & Sinkron.';return}
+  t.disabled=true;$('foMsg').textContent='Membuat file Form Order di Drive…';
+  try{let id=d.sheetId;if(!id){const c=await call(GD,'copy_file',{fileId:I.dbFOT,parentId:I.dbFO,title:fname('Form Order '+d.no.replace(/\//g,'-')+' ('+fds(dn(d.date)).replace(/\//g,'-')+')')});const x=(c&&c.id)?c:(c&&c.content)||{};id=x.id;d.url=x.viewUrl||('https://docs.google.com/spreadsheets/d/'+id+'/edit');d.sheetId=id}
+    if(!id)throw new Error('file tidak terbentuk');const FO="'Form Order'!";
+    const rows=[];for(let r=0;r<FO_ROWS;r++){const it=d.items[r]||{};rows.push([it.nama||'','','',it.spek||'',it.qty===''||it.qty==null?'':+it.qty,it.unit||'',it.harga===''||it.harga==null?'':+it.harga,it.pr||'',it.ket||''])}
+    const ops=[[FO+'I5',[['=DATEVALUE("'+d.date+'")']]],[FO+'I6',[[': '+d.no]]],[FO+'I7',[[': '+d.urgent]]],[FO+'B6',[[': '+d.dari]]],[FO+'B8',[[': '+d.untuk]]],[FO+'A11:I22',rows]].map(([rg,v])=>({tool:'update_values',input:{spreadsheetId:id,range:rg,values:v}}));
+    let ok=false;if(MCP===WEB||MCP===GAS){try{await call('GAS','batch',{ops});ok=true}catch(e2){if(!/tidak dikenal/i.test(String(e2&&e2.message)))throw e2}}
+    if(!ok)for(const o of ops)await call(SH,o.tool,o.input);
+    keep();foEd=null;renderAll();const m=$('foList');if(m)m.insertAdjacentHTML('afterbegin','<p class="grn">✓ File Form Order dibuat di folder 07. Form Order. Lead time '+fdl(addWD(d.date,FO_LT))+'.</p>')}
+  catch(err){$('foMsg').textContent='Gagal membuat file: '+((err&&err.message)||errTxt(err));t.disabled=false}});
+
 $('wrWeek').onchange=e=>{wrW=+e.target.value;renderReport(model())};
 $('btnPrint').onclick=()=>{try{window.print();$('printMsg').textContent='Pilih “Simpan sebagai PDF” pada jendela cetak.'}catch(e){$('printMsg').textContent='Cetak tidak tersedia di sini. Buka file aplikasi langsung di browser (Chrome/Edge/Safari) untuk mencetak atau menyimpan PDF.'}};
 $('btnCopyRep').onclick=async()=>{try{await navigator.clipboard.writeText(repText);$('printMsg').textContent='Ringkasan disalin — tinggal tempel ke WhatsApp/email.'}catch(e){$('printMsg').textContent=repText}};
@@ -857,7 +1037,7 @@ async function sheetCPActual(sid){const L=S.info.ssb||window.PR_SSB;if(!L||!(L.v
 // Pengaman data: temuan punch list, transaksi kas, dokumentasi dan daily report yang ada di Drive tidak ikut terhapus
 // kecuali pengguna benar-benar menekan Hapus di perangkat ini.
 function keepLists(o){if(!o)return;let n=0;const del=S.delOk||{};
-  ['punch','kas','dok'].forEach(k=>{const a=S[k]||[],b=o[k]||[];if(b.length>a.length&&!(del[k]>(S.syncedRev||0))){S[k]=a.concat(b.slice(a.length));n+=b.length-a.length}});
+  ['punch','kas','dok','fo'].forEach(k=>{const a=S[k]||[],b=o[k]||[];if(b.length>a.length&&!(del[k]>(S.syncedRev||0))){S[k]=a.concat(b.slice(a.length));n+=b.length-a.length}});
   Object.keys(o.daily||{}).forEach(d=>{if(!(S.daily||{})[d]){S.daily=S.daily||{};S.daily[d]=o.daily[d];n++}});
   if(n){save();renderAll();console.warn('keepLists: '+n+' data dari Drive dipertahankan')}return n}
 async function remoteState(sid){const v=vals(await call(SH,'get_values',{spreadsheetId:sid,range:'_app!A1:B'+APPROWS})).filter(r=>r&&r[0]);
@@ -874,7 +1054,7 @@ async function pullDB(force){if(!dbOn()||syncing)return;lastPull=Date.now();cons
       DB.projects[DB.cur]=o;S=o;rW=wrW=null;save();renderAll();setSync('Data terbaru dari Drive dimuat · '+jam(),'ok')}
     else if(lrev>rrev||unsynced())pushDB();else setSync('Sinkron dengan S-Curve Drive · '+jam(),'ok')}
   catch(e){setSync(errTxt(e),'err')}}
-function renderDB(){const I=S.info,F=[['dbSheet','ID file S-Curve (Google Sheet)'],['dbKas','ID file Kas Lapangan (Google Sheet)'],['dbDaily','ID file Daily Report (Google Sheet)'],['dbPunch','ID file Punch List (Google Sheet)'],['dbMP','ID file Manpower Plan (Google Sheet)'],['dbMH','ID file Perhitungan Manhours (Google Sheet)'],['dbWeekly','ID folder Weekly Report'],['dbDay','ID folder Dokumentasi Harian'],['dbItem','ID folder Dokumentasi per Item'],['dbNota','ID folder foto nota'],['dbPunchB','ID folder punch BEFORE'],['dbPunchA','ID folder punch AFTER']];
+function renderDB(){const I=S.info,F=[['dbSheet','ID file S-Curve (Google Sheet)'],['dbKas','ID file Kas Lapangan (Google Sheet)'],['dbDaily','ID file Daily Report (Google Sheet)'],['dbPunch','ID file Punch List (Google Sheet)'],['dbMP','ID file Manpower Plan (Google Sheet)'],['dbMH','ID file Perhitungan Manhours (Google Sheet)'],['dbWeekly','ID folder Weekly Report'],['dbFO','ID folder Form Order'],['dbFOT','ID template Form Order (Google Sheet)'],['dbDay','ID folder Dokumentasi Harian'],['dbItem','ID folder Dokumentasi per Item'],['dbNota','ID folder foto nota'],['dbPunchB','ID folder punch BEFORE'],['dbPunchA','ID folder punch AFTER']];
   if(!$('dbForm').innerHTML)$('dbForm').innerHTML=F.map(f=>`<label>${f[1]}<input data-db="${f[0]}" autocomplete="off" spellcheck="false"></label>`).join('')+
     `<div style="grid-column:1/-1"><span class="muted" style="font-size:14px">Logo untuk cap foto</span><div class="row" style="margin-top:4px"><span id="lgPv"></span><label class="pri" style="display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:10px;background:var(--or);color:#1b1206;font-weight:600;cursor:pointer">Ganti logo<input type="file" accept="image/${'*'}" id="lgIn" style="display:none"></label></div></div>`;
   F.forEach(f=>{const el=$('dbForm').querySelector(`[data-db="${f[0]}"]`);if(document.activeElement!==el)el.value=I[f[0]]||''});
@@ -902,7 +1082,7 @@ const WEB=(!GAS&&!(window.claude&&typeof window.claude.use==='function')&&/^http
 (async()=>{try{MCP=GAS||WEB||((window.claude&&typeof window.claude.use==='function')?await window.claude.use('mcp'):null)}catch(e){MCP=null}renderDB();if(dbOn())pullDB()})();
 
 $('nav').innerHTML=TABS.map(t=>`<a href="#${t[0]}" data-t="${t[0]}" class="${TMAIN.includes(t[0])?'':'sec'}">${t[1]}</a>`).join('')+'<button type="button" id="mBtn" aria-label="Semua menu">☰ Semua menu</button>';
-{const TL=Object.fromEntries(TABS),G=[['Isi dari lapangan',['harian','dokumentasi','punch-list','kas','realisasi']],['Pantau & laporan',['ringkasan','kurva-s','laporan']],['Data S-Curve (sama dengan sheet)',['pekerjaan','pengadaan','bobot']],['Pengaturan',['proyek','data','kalkulator']]];
+{const TL=Object.fromEntries(TABS),G=[['Isi dari lapangan',['harian','dokumentasi','punch-list','kas','form-order','realisasi']],['Pantau & laporan',['ringkasan','kurva-s','laporan']],['Data S-Curve (sama dengan sheet)',['pekerjaan','pengadaan','bobot']],['Pengaturan',['proyek','data','kalkulator']]];
   const m=document.createElement('div');m.id='mDlg';m.innerHTML='<div class="box">'+G.map(([h,ids])=>'<h4>'+h+'</h4><div class="g">'+ids.filter(i=>TL[i]).map(i=>`<a href="#${i}" data-t="${i}"><span>${TL[i]}</span><small>${TDESC[i]||''}</small></a>`).join('')+'</div>').join('')+'</div>';document.body.appendChild(m);
   $('mBtn').onclick=()=>{m.querySelectorAll('a').forEach(a=>a.classList.toggle('on',a.dataset.t===(location.hash||'#ringkasan').slice(1)));m.classList.add('on')};
   m.onclick=e=>{if(e.target===m||e.target.closest('a'))m.classList.remove('on')}}
@@ -1008,6 +1188,7 @@ body:has(.ov.on) #bnav,body:has(#mDlg.on) #bnav{display:none!important}
 (function(){
 var LK='pr-lang';var LANG='id';try{LANG=localStorage.getItem(LK)||'id'}catch(e){}
 var D={
+"Unduh PPT Weekly Update":"Download Weekly Update PPT","Buka PPT di Drive ↗":"Open PPT in Drive ↗","Form Order":"Order Form","+ Form Order":"+ Order Form","Permintaan barang, lead time otomatis":"Goods request, automatic lead time","Form Order baru":"New order form","Ubah Form Order":"Edit order form","No Order":"Order No","Tanggal order":"Order date","Urgent / Tidak Urgent":"Urgent / Not urgent","Dari bagian":"From department","Peruntukan":"Purpose","Ambil dari Procurement":"Pick from Procurement","Nama barang":"Item name","Spek / ukuran / tipe":"Spec / size / type","Quantity":"Quantity","Unit":"Unit","Harga (Rp)":"Price (Rp)","No. PR":"PR No.","Keterangan":"Remarks","+ Barang":"+ Item","Simpan draft":"Save draft","Simpan & buat file di Drive":"Save & create file in Drive","Buka file FO ↗":"Open order form ↗","File di Drive":"File in Drive","Draft":"Draft","Ubah":"Edit","Hapus":"Delete","ID folder Form Order":"Order Form folder ID","ID template Form Order (Google Sheet)":"Order Form template ID (Google Sheet)","— ketik manual —":"— type manually —","Belum ada Form Order. Tekan “+ Form Order”.":"No order forms yet. Tap “+ Order Form”.",
 "Berhenti karena hujan (jam)":"Stopped due to rain (hours)","Beranda":"Home","Kurva S":"S-Curve","Laporan Harian":"Daily Report","Laporan Mingguan":"Weekly Report","Foto Dokumentasi":"Photo Documentation","Simpan & Sinkron":"Save & Sync","☰ Semua menu":"☰ All menus","Progres & yang perlu ditindaklanjuti":"Progress & follow-ups","Grafik rencana vs aktual":"Plan vs actual chart","Rekap mingguan, cetak PDF":"Weekly recap, print PDF","Pekerja, cuaca, progres hari ini":"Workers, weather, today's progress","Isi volume per minggu":"Enter volume per week","Foto lapangan + cap tanggal":"Site photos + date stamp","Temuan & perbaikan":"Findings & fixes","Pengeluaran & nota":"Expenses & receipts","Progres per item pekerjaan":"Progress per work item","Status PO sampai on site":"Status from PO to on site","Bobot & nilai pekerjaan":"Work weights & values","Info proyek & jadwal":"Project info & schedule","Hitung kapasitas & penghematan":"Capacity & savings calculator","Simpan ke Drive, cadangan data":"Save to Drive, data backup","Isi dari lapangan":"Field input","Pantau & laporan":"Monitor & report","Data S-Curve (sama dengan sheet)":"S-Curve data (same as sheet)","Pengaturan":"Settings","Sesuai jadwal":"On schedule","Perlu ditindaklanjuti":"Needs follow-up","Isi laporan harian":"Fill daily report","Tambah foto":"Add photo","Catat temuan":"Log finding","Catat kas":"Log cash","Target (rencana)":"Target (plan)","Tercapai (aktual)":"Achieved (actual)","Selisih":"Difference","Kecepatan kerja (SPI)":"Work pace (SPI)","Nilai pekerjaan selesai":"Value of work done","Yang seharusnya tercapai minggu ini":"What should be done by this week","Progres nyata di lapangan":"Real progress on site","Minus = di belakang jadwal":"Minus = behind schedule","1,00 = sesuai rencana · di bawah 1 = lambat":"1.00 = on plan · below 1 = slow","Progres aktual × nilai kontrak":"Actual progress × contract value","Target minggu ini":"This week's target","Jumlah pekerja":"Number of workers","Cuaca & jam kerja":"Weather & working hours","Progres hari ini":"Today's progress","— isi volume yang dikerjakan hari ini saja":"— enter only the volume done today","Rencana besok":"Tomorrow's plan","(otomatis dari jadwal)":"(automatic from schedule)","Catatan / kendala":"Notes / issues","Total orang":"Total people","Harian":"Daily","Foto":"Photos","Temuan":"Findings","Menu":"Menu","☾ Gelap":"☾ Dark","☀ Terang":"☀ Light","Kurangi":"Decrease","Tambah":"Increase","Ganti tema tampilan":"Change display theme","Contoh: hujan jam 13.00, material kabel belum datang":"Example: rain at 13.00, cable material not arrived yet","Isi laporan harian atau realisasi untuk mulai memantau progres.":"Fill the daily report or weekly actuals to start tracking progress.","Jadwal siap":"Schedule ready",
 'Project Overview':'Project Overview','Full S-Curve':'Full S-Curve','Realisasi Mingguan':'Weekly Actuals','Dokumentasi':'Documentation','Kas Lapangan':'Site Petty Cash','Data Proyek':'Project Data','Kalkulator':'Calculator','Data':'Data',
 '+ Foto':'+ Photo','+ Item pekerjaan':'+ Work item','+ Item pengadaan':'+ Procurement item','+ Proyek':'+ Project','+ Proyek contoh':'+ Sample project','+ Proyek kosong':'+ Blank project','+ Temuan':'+ Finding','+ Transaksi':'+ Transaction',
