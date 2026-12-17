@@ -737,10 +737,10 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
     if(!id)throw new Error('file tidak terbentuk');const FO="'Form Order'!";
     const rows=[];for(let r=0;r<FO_ROWS;r++){const it=d.items[r]||{};rows.push([it.nama||'','','',it.spek||'',it.qty===''||it.qty==null?'':+it.qty,it.unit||'',it.harga===''||it.harga==null?'':+it.harga,it.pr||'',it.ket||''])}
     const ops=[[FO+'I5',[['=DATEVALUE("'+d.date+'")']]],[FO+'I6',[[': '+d.no]]],[FO+'I7',[[': '+d.urgent]]],[FO+'B6',[[': '+d.dari]]],[FO+'B8',[[': '+d.untuk]]],[FO+'A11:I22',rows]].map(([rg,v])=>({tool:'update_values',input:{spreadsheetId:id,range:rg,values:v}}));
-    let ok=false;if(MCP===WEB||MCP===GAS){try{await call('GAS','batch',{ops});ok=true}catch(e2){if(!/tidak dikenal/i.test(String(e2&&e2.message)))throw e2}}
-    if(!ok)for(const o of ops)await call(SH,o.tool,o.input);
+    // ditulis satu per satu (tidak memakai antrean penyimpanan otomatis, jadi tidak menunggu sinkron proyek selesai)
+    for(let k=0;k<ops.length;k++){$('foMsg').textContent='Mengisi file Form Order… ('+(k+1)+'/'+ops.length+')';await call(SH,ops[k].tool,ops[k].input)}
     keep();foEd=null;renderAll();const m=$('foList');if(m)m.insertAdjacentHTML('afterbegin','<p class="grn">✓ File Form Order dibuat di folder 07. Form Order. Lead time '+fdl(addWD(d.date,FO_LT))+'.</p>')}
-  catch(err){$('foMsg').textContent='Gagal membuat file: '+((err&&err.message)||errTxt(err));t.disabled=false}});
+  catch(err){$('foMsg').textContent='Gagal membuat file: '+((err&&err.message)||errTxt(err))+' — data tidak hilang, tekan tombol ini lagi untuk mencoba ulang.';t.disabled=false}});
 
 $('wrWeek').onchange=e=>{wrW=+e.target.value;renderReport(model())};
 $('btnPrint').onclick=()=>{try{window.print();$('printMsg').textContent='Pilih “Simpan sebagai PDF” pada jendela cetak.'}catch(e){$('printMsg').textContent='Cetak tidak tersedia di sini. Buka file aplikasi langsung di browser (Chrome/Edge/Safari) untuk mencetak atau menyimpan PDF.'}};
