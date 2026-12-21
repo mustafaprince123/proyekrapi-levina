@@ -956,7 +956,7 @@ $('pSel').onchange=e=>switchTo(+e.target.value);
 $('pAdd').onclick=()=>npOpen();
 function npOpen(){if(typeof PEND!=='undefined'&&PEND){alert('Ada perubahan yang belum disimpan. Tekan Simpan atau Batal dulu.');return}
   ['npDev','npName','npCode','npClient','npKwp'].forEach(i=>$(i).value='');$('npMsg').textContent='';$('npOk').disabled=false;
-  $('npInfo').textContent=MCP?'Folder & file proyek (S-Curve, Daily Report, Punch List, Manpower, Manhours, Kas, Form Order) dibuat otomatis di Google Drive, di folder Proyek PLTS BELSOLAR / nama developer. Proyek lain tidak berubah.':'Belum tersambung ke Google Drive — proyek hanya dibuat di perangkat ini (folder Drive bisa dibuat nanti).';
+  $('npInfo').textContent=MCP?'Folder & file proyek (S-Curve, Daily Report, Punch List, Manpower, Manhours, Kas, Form Order) dibuat otomatis di Google Drive, di folder Project PLTS BEL SOLAR / nama developer. Proyek lain tidak berubah.':'Belum tersambung ke Google Drive — proyek hanya dibuat di perangkat ini (folder Drive bisa dibuat nanti).';
   $('npOk').textContent=MCP?'Buat proyek & folder Drive':'Buat proyek';$('npOv').classList.add('on');setTimeout(()=>$('npName').focus(),50)}
 $('npX').onclick=()=>{if(!$('npOk').disabled)$('npOv').classList.remove('on')};
 $('npOk').onclick=async()=>{const dev=$('npDev').value,nm=$('npName').value.trim(),code=$('npCode').value.trim(),cl=$('npClient').value.trim(),kw=$('npKwp').value;
@@ -969,7 +969,7 @@ $('npOk').onclick=async()=>{const dev=$('npDev').value,nm=$('npName').value.trim
   try{const r=await call('GAS','new_project',{name:nm,code,client:cl,kwp:kw,dev});if(!r||!r.ids||!r.ids.dbSheet)throw new Error('jawaban server tidak lengkap');
     Object.assign(o.info,r.ids);o.info.dbRootUrl=r.rootUrl||'';o.updatedAt=Date.now();
     addProj(o);$('npOv').classList.remove('on');location.hash='proyek';
-    msg('✓ Proyek "'+nm+'" dibuat. Folder Drive: Proyek PLTS BELSOLAR / '+(r.dev||dev)+' / '+(r.title||nm)+'. Isi data proyek, item pengadaan & pekerjaan, lalu Simpan.');
+    msg('✓ Proyek "'+nm+'" dibuat. Folder Drive: Project PLTS BEL SOLAR / '+(r.dev||dev)+' / '+(r.title||nm)+'. Isi data proyek, item pengadaan & pekerjaan, lalu Simpan.');
     setTimeout(()=>{if(dbOn()&&!syncing&&!PEND)pushDB()},300)}
   catch(e){$('npMsg').innerHTML='<span class="red">Gagal membuat folder Drive: '+esc((e&&e.message)||errTxt(e))+'</span> — tidak ada proyek yang berubah.';$('npOk').disabled=false}};
 
