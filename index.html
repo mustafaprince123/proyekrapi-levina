@@ -909,7 +909,7 @@ function sheetData(){const I=S.info,out=[],warn=[];const L=I.ssb||window.PR_SSB;
   const FS="'Full S Curve + Original Plan'",CP="'Construction Progress'",PP="'Procurement Progress'",WP="'Work Percentage'";
   if(!L){warn.push('tata letak S-Curve belum ada');return {out,warn}}
   out.push([FS+'!E2',[[String(I.client||I.name||'').toUpperCase()]]]);
-  out.push([FS+'!N2:N6',[[I.client||''],[I.consultant||''],[I.code||''],[I.contractor||''],[SD(I.update)||SD(ds(todayN()))]]]);
+  out.push([FS+'!N2:N6',[[I.client||''],[I.consultant||''],[I.code||''],[I.contractor||''],[I.update?SD(I.update):'=TODAY()']]]); // kosong = selalu hari ini (sheet ikut maju tiap hari walau aplikasi tidak dibuka)
   out.push([FS+'!C'+L.fsP0,[[NV(I.wProc)]]]);
   const np=Math.min(S.proc.length,L.nProc),p0=L.ppFirst,pe=p0+L.nProc-1,f0=L.fsP0,fe=f0+L.nProc-1,w0=L.wpP0;
   if(S.proc.length>L.nProc)warn.push('pengadaan >'+L.nProc+' (baris S-Curve)');
