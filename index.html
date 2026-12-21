@@ -4,10 +4,15 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1f3a5f">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ProyekRapi">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
 
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ProyekRapi Solar</title>
 <meta name="claude:search" content="Aplikasi monitoring proyek PLTS untuk HP dan desktop: isi data proyek, pengadaan berbasis milestone, item pekerjaan dengan jadwal, dan realisasi volume mingguan. Kurva S rencana vs aktual, deviasi, SPI, status On Track atau Lagging, laporan mingguan siap cetak, punch list, dan kalkulator PLTS atap terhitung otomatis. Tampilan biru tua dan oranye dengan tab navigasi, mirip aplikasi project control atau S-curve tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -75,6 +80,15 @@ section{display:none}section.on{display:block}
 .lg{display:flex;gap:16px;font-size:13px;color:var(--mut)}.lg i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
 </style>
 <section id="ringkasan">
+  <div class="card" id="iosTip" hidden style="border:2px solid var(--org,#f08a24)">
+    <div class="row" style="justify-content:space-between;align-items:flex-start"><h3 style="margin:0">📲 Pasang aplikasi di iPhone</h3><button id="iosTipX" aria-label="Tutup petunjuk">✕</button></div>
+    <ol style="margin:8px 0 0;padding-left:22px;line-height:1.7">
+      <li>Buka halaman ini di <b>Safari</b>.</li>
+      <li>Tekan tombol <b>Bagikan</b> <span aria-hidden="true" style="display:inline-block;border:1.5px solid currentColor;border-radius:4px;padding:0 5px">⬆</span> di bawah layar (iPad: di atas kanan).</li>
+      <li>Gulir, pilih <b>Tambahkan ke Layar Utama</b> (Add to Home Screen), lalu <b>Tambah</b>.</li>
+      <li>Buka <b>ProyekRapi</b> dari layar utama, masukkan PIN sekali.</li>
+    </ol>
+  </div>
   <p class="sample" id="sampleNote">Data contoh fiktif — ganti dengan data proyek Anda di tab Proyek, Pengadaan, dan Pekerjaan.</p>
   <h2 id="dTitle">Ringkasan proyek</h2>
   <div class="card hcard"><p id="dSub" class="lead"></p><div class="pbig" aria-hidden="true"><i id="pbA"></i><b id="pbP"></b></div><div class="row muted pbl"><span><i class="dot a"></i>Aktual <b id="pbAv"></b></span><span><i class="dot p"></i>Target minggu ini <b id="pbPv"></b></span></div></div>
@@ -1132,6 +1146,9 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!==
 addEventListener('online',()=>{if(dbOn()&&unsynced()&&!syncing&&!PEND)pushDB()});
 document.addEventListener('click',e=>{const t=e.target;if(t.id==='sbOk')commit();else if(t.id==='sbX')discard()});
 addEventListener('beforeunload',e=>{if(PEND){e.preventDefault();e.returnValue=''}});
+(()=>{const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),inst=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+  let x=false;try{x=localStorage.getItem('pr-iostip')==='x'}catch(e){}const t=$('iosTip');if(t&&ios&&!inst&&!x)t.hidden=false;
+  document.addEventListener('click',e=>{if(e.target.id==='iosTipX'){$('iosTip').hidden=true;try{localStorage.setItem('pr-iostip','x')}catch(e){}}})})();
 const pinGet=()=>{try{return localStorage.getItem('pr-pin')||''}catch(_){return ''}};
 const GAS=(window.google&&google.script&&google.script.run)?{callTool:(srv,tool,inp)=>new Promise((res,rej)=>{const go=retry=>google.script.run
   .withSuccessHandler(p=>res({payload:p}))
