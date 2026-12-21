@@ -274,6 +274,16 @@ tr.sec td{background:color-mix(in srgb,var(--or) 25%,transparent);font-weight:70
 @media(min-width:720px){.ov{align-items:center}.dlg{border-radius:16px}}
 .dlg .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px;position:sticky;bottom:-18px;background:var(--pan);padding:10px 0}
 </style>
+<div class="ov" id="npOv"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="npT"><h3 id="npT">Proyek baru</h3>
+  <p class="muted" style="margin-top:0" id="npInfo">Folder & file proyek dibuat otomatis di Google Drive (sejajar folder proyek lain). Proyek lain tidak berubah.</p>
+  <div class="form">
+    <label style="grid-column:1/-1">Nama proyek *<input id="npName" placeholder="Contoh: PLTS Rumah Pak Budi 10 kWp" autocomplete="off"></label>
+    <label>Kode proyek<input id="npCode" placeholder="Contoh: BEL-ON-27001" autocomplete="off"></label>
+    <label>Klien / owner<input id="npClient" placeholder="Contoh: Pak Budi" autocomplete="off"></label>
+    <label>Kapasitas (kWp)<input id="npKwp" type="number" step="0.01" min="0" inputmode="decimal"></label>
+  </div>
+  <p id="npMsg" class="muted"></p>
+  <div class="acts"><button id="npX">Batal</button><button class="pri" id="npOk">Buat proyek & folder Drive</button></div></div></div>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true"><h3 id="dlgT"></h3><div class="form" id="dlgF"></div><div class="acts"><button id="dlgDel" class="noprint" style="margin-right:auto;color:var(--red)">Hapus</button><button id="dlgX">Batal</button><button class="pri" id="dlgOk">Simpan</button></div></div></div>
 
 <script>window.PR_SSB={"v": 2, "fsP0": 12, "fsT": 56, "cp": {"0": 14, "1": 16, "2": 18, "3": 19, "4": 20, "5": 21, "6": 23, "7": 24, "8": 26, "9": 27, "10": 29, "11": 30, "12": 31, "13": 33, "14": 34, "15": 36, "16": 37, "17": 39, "18": 40, "19": 42, "20": 43, "21": 44, "22": 45, "23": 46}, "cpLast": 46, "ppFirst": 3, "wpP0": 21, "wpI0": 37, "nProc": 10, "nWork": 24, "weeks": 39, "cats": [["Preparation", [0]], ["Civil Work (Ballast)", [1]], ["Mounting System Installation", [2, 3, 4, 5]], ["PV Module Installation", [6, 7]], ["DC Cable Installation", [8, 9]], ["Balance of System Installation", [10, 11, 12]], ["AC Cable & Communication Installation", [13, 14]], ["Grounding System Installation", [15, 16]], ["Pre-Com and Commissioning", [17, 18]], ["Permit & Documents (NIDI / SLO)", [19, 20, 21, 22, 23]]], "cpDate": "L", "cpW0": 19};window.PR_REMOTE='1tyYdHhW-17VTb0TQLFlbKF8kxQlp-toSWb6Mbz0OjsY';window.PR_KAS='1TbSMnQ_8msDfHkCL3CCJfgxAnfMRqo9fZnNR9Eo90mY';</script>
@@ -936,13 +946,30 @@ const load=t=>{try{const o=JSON.parse(t);
 $('fImp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>load(r.result);r.readAsText(f)};
 $('bImp').onclick=()=>load($('tImp').value);
 const conf=(b,fn)=>{if(b.dataset.c!=='1'){b.dataset.c='1';b.dataset.t=b.textContent;b.textContent='Klik lagi untuk konfirmasi';return}b.dataset.c='';b.textContent=b.dataset.t;fn()};
-$('bNew').onclick=()=>{addProj(blank());location.hash='proyek';msg('Proyek kosong dibuat. Isi data di tab Proyek.')};
+$('bNew').onclick=()=>npOpen();
 $('bSample').onclick=()=>{addProj(sample());msg('Proyek contoh ditambahkan.')};
-$('bDup').onclick=()=>{const c=JSON.parse(JSON.stringify(S));c.id=uid();c.sample=false;c.info.name=(c.info.name||'Proyek')+' (salinan)';addProj(c);msg('Proyek diduplikasi.')};
+$('bDup').onclick=()=>{const c=JSON.parse(JSON.stringify(S));c.id=uid();c.sample=false;c.info.name=(c.info.name||'Proyek')+' (salinan)';Object.keys(c.info).filter(k=>/^db/.test(k)||k==='pkey').forEach(k=>delete c.info[k]);delete c.syncedRev;delete c.cpSnap;addProj(c);msg('Proyek diduplikasi.')};
 $('bDel').onclick=e=>conf(e.target,()=>{DB.projects.splice(DB.cur,1);if(!DB.projects.length)DB.projects.push(blank());switchTo(0);msg('Proyek dihapus.')});
 $('bAll').onclick=()=>dl('proyekrapi-semua-proyek-'+ds(todayN())+'.json',JSON.stringify(DB),'application/json');
 $('pSel').onchange=e=>switchTo(+e.target.value);
-$('pAdd').onclick=()=>{addProj(blank());location.hash='proyek'};
+$('pAdd').onclick=()=>npOpen();
+function npOpen(){if(typeof PEND!=='undefined'&&PEND){alert('Ada perubahan yang belum disimpan. Tekan Simpan atau Batal dulu.');return}
+  ['npName','npCode','npClient','npKwp'].forEach(i=>$(i).value='');$('npMsg').textContent='';$('npOk').disabled=false;
+  $('npInfo').textContent=MCP?'Folder & file proyek (S-Curve, Daily Report, Punch List, Manpower, Manhours, Kas, Form Order) dibuat otomatis di Google Drive, sejajar folder proyek lain. Proyek lain tidak berubah.':'Belum tersambung ke Google Drive — proyek hanya dibuat di perangkat ini (folder Drive bisa dibuat nanti).';
+  $('npOk').textContent=MCP?'Buat proyek & folder Drive':'Buat proyek';$('npOv').classList.add('on');setTimeout(()=>$('npName').focus(),50)}
+$('npX').onclick=()=>{if(!$('npOk').disabled)$('npOv').classList.remove('on')};
+$('npOk').onclick=async()=>{const nm=$('npName').value.trim(),code=$('npCode').value.trim(),cl=$('npClient').value.trim(),kw=$('npKwp').value;
+  if(!nm){$('npMsg').innerHTML='<span class="red">Nama proyek wajib diisi.</span>';return}
+  if(typeof syncing!=='undefined'&&syncing){$('npMsg').textContent='Tunggu sebentar — data sedang disimpan/diambil dari Drive, lalu coba lagi.';return}
+  const o=blank();o.info.name=nm;o.info.code=code;o.info.client=cl;o.info.kwp=kw;o.info.update='';o.info.pkey='pk-'+uid()+uid();
+  if(!MCP){addProj(o);$('npOv').classList.remove('on');location.hash='proyek';msg('Proyek dibuat di perangkat ini. Isi data di tab Proyek.');return}
+  $('npOk').disabled=true;$('npMsg').textContent='⏳ Membuat folder & menyalin file di Google Drive… (sekitar 20–40 detik, jangan tutup aplikasi)';
+  try{const r=await call('GAS','new_project',{name:nm,code,client:cl,kwp:kw});if(!r||!r.ids||!r.ids.dbSheet)throw new Error('jawaban server tidak lengkap');
+    Object.assign(o.info,r.ids);o.info.dbRootUrl=r.rootUrl||'';o.updatedAt=Date.now();
+    addProj(o);$('npOv').classList.remove('on');location.hash='proyek';
+    msg('✓ Proyek "'+nm+'" dibuat. Folder Drive: '+(r.title||nm)+'. Isi data proyek, item pengadaan & pekerjaan, lalu Simpan.');
+    setTimeout(()=>{if(dbOn()&&!syncing&&!PEND)pushDB()},300)}
+  catch(e){$('npMsg').innerHTML='<span class="red">Gagal membuat folder Drive: '+esc((e&&e.message)||errTxt(e))+'</span> — tidak ada proyek yang berubah.';$('npOk').disabled=false}};
 
 
 let MCP=null,syncT=null,syncing=false,syncQ=false,lastPull=0,retryN=0;
@@ -959,7 +986,7 @@ function carry(o){o.syncedRev=S.syncedRev;o.cpSnap=S.cpSnap;o.info=o.info||{};['
   ['punch','kas','dok','fo'].forEach(k=>(o[k]||[]).forEach((x,i)=>{const y=(S[k]||[])[i];if(!y)return;Object.keys(y).forEach(f=>{if(/(Url|sheetId)$/.test(f)&&y[f]&&!x[f]){x[f]=y[f];const b=f.replace(/Url$/,'');if(b!==f&&x[b]&&y[b]&&x[b].length>y[b].length)x[b]=y[b]}})}))}
 function discard(){if(!PEND)return;if(!confirm('Batalkan semua perubahan yang belum disimpan?\nIsian akan kembali seperti terakhir disimpan.'))return;
   let o;try{o=JSON.parse(COMMIT)}catch(e){return}carry(o);o.id=S.id;DB.projects[DB.cur]=o;S=o;PEND=false;try{localStorage.removeItem(BKEY)}catch(e){}save();rW=wrW=null;renderAll();bar();setSync(dbOn()?'Perubahan dibatalkan · data sama dengan Drive':'Perubahan dibatalkan','ok')}
-const errTxt=e=>{const c=e&&e.code;return c==='needs_reauth'?'Koneksi Google perlu disambung ulang (claude.ai → Settings → Connectors).':
+const errTxt=e=>{const c=e&&e.code;if(e&&e.own)return 'Ditolak: '+e.message;return c==='needs_reauth'?'Koneksi Google perlu disambung ulang (claude.ai → Settings → Connectors).':
   (c==='server_not_connected'||c==='selection_required'||c==='server_not_found')?'Google Sheets / Google Drive belum tersambung di akun Claude ini.':
   (c==='not_in_manifest'||c==='blocked_by_policy')?'Akses Google untuk aplikasi ini belum diizinkan.':
   c==='approval_required'?'Perlu izin akses Google — tekan “Simpan ke Drive sekarang”.':c==='server_unavailable'?'Google sedang tidak merespons — data aman di perangkat, coba lagi nanti.':
@@ -1055,7 +1082,7 @@ async function uploadPhotos(){const I=S.info,code=(I.code||'PRJ');let n=0;
     if(!d.fotoUrl){const f=await dayFolder(d.date||ds(todayN()));if(f){await setUp(data,'foto','fotoUrl',await upPhoto(data,f,nm));n++}}}
   return n}
 async function pushDB(merged){if(!dbOn())return;if(PEND){setSync('Belum disimpan — tekan Simpan','');return}if(syncing){syncQ=true;return}syncing=true;clearTimeout(syncT);const sid=S.info.dbSheet,pid=S.id;const same=()=>{if(S.id!==pid||S.info.dbSheet!==sid)throw {message:'proyek berganti saat menyimpan — dibatalkan',code:'pin'}};
-  try{if(!merged){setSync('Mengecek data di Drive…','');const R=await remoteState(sid);if(R&&R.rrev>(S.syncedRev||0)&&R.rrev!==S.updatedAt)mergeRemote(R.o,R.rrev);else if(R)keepLists(R.o)}
+  try{if(!merged){setSync('Mengecek data di Drive…','');const R=await remoteState(sid);if(R&&R.o&&R.o.info&&R.o.info.pkey&&R.o.info.pkey!==S.info.pkey)throw {message:'file S-Curve ini milik proyek lain ("'+(R.o.info.name||'?')+'") — penyimpanan dibatalkan, data di Drive aman',code:'pin',own:1};if(R&&R.rrev>(S.syncedRev||0)&&R.rrev!==S.updatedAt)mergeRemote(R.o,R.rrev);else if(R)keepLists(R.o)}
     same();try{await sheetProcDates(sid)}catch(e){console.warn('tanggal pengadaan dari sheet',e)}
     same();try{await sheetCPActual(sid)}catch(e){console.warn('volume actual dari sheet',e)}
     same();const rev=S.updatedAt||Date.now();setSync('Menyimpan ke Drive…','');const nf=await uploadPhotos();same();const {out,warn,imgs}=sheetData();
@@ -1122,6 +1149,7 @@ async function pullDB(force){if(!dbOn()||syncing)return;if(PEND){setSync('Belum 
   try{const v=vals(vv).filter(r=>r&&r[0]);
     if(!v.length||!v[0][0]){setSync('Menyimpan data ke S-Curve Drive…','');return pushDB()}
     const rrev=+(v[0][1]||0),o=JSON.parse(v.map(r=>r[0]||'').join(''));const lrev=S.updatedAt||0;
+    {const rk=o.info&&o.info.pkey;if(rk&&rk!==S.info.pkey&&(S.info.pkey||S.syncedRev)){setSync('Ditolak: file S-Curve ini milik proyek lain ("'+(o.info.name||'?')+'") — periksa ID file di menu Simpan & Sinkron','err');return}}
     if(!force&&unsynced()&&rrev>(S.syncedRev||0)&&rrev!==S.updatedAt){mergeRemote(o,rrev);setSync('Data Drive lebih baru — digabung dengan isian di perangkat ini…','');return pushDB(true)}
     if(force||(rrev>lrev&&!unsynced())){const keep={};const K=(x,u,d)=>{if(x[u]&&x[d])keep[x[u]]=x[d]};
       S.punch.forEach(p=>{K(p,'beforeUrl','before');K(p,'afterUrl','after')});S.kas.forEach(k=>K(k,'fotoUrl','foto'));S.dok.forEach(d=>K(d,'fotoUrl','foto'));
