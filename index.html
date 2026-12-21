@@ -179,7 +179,7 @@ tr.sec td{background:color-mix(in srgb,var(--or) 25%,transparent);font-weight:70
 </section>
 
 <section id="harian">
-  <div class="row" style="justify-content:space-between"><h2>Laporan Harian</h2><button class="pri" id="drCopy">Salin ke WhatsApp</button></div>
+  <div class="row" style="justify-content:space-between"><h2>Laporan Harian</h2><button class="pri" id="drCopy">Kirim ke WhatsApp</button><i id="drCopy_old" hidden></i></div>
   <div class="card row"><label style="flex:1 1 180px">Tanggal <input type="date" id="drDate"></label><span class="muted" id="drDay"></span></div>
   <div class="card"><h3><span class="stepn">1</span>Jumlah pekerja <small class="muted">(Number of Manpower)</small></h3><div class="form" id="drMp"></div></div>
   <div class="card"><h3><span class="stepn">2</span>Cuaca & jam kerja</h3><div class="form" id="drW"></div></div>
@@ -187,6 +187,10 @@ tr.sec td{background:color-mix(in srgb,var(--or) 25%,transparent);font-weight:70
   <div class="card"><h3>Rencana besok <small class="muted">(otomatis dari jadwal)</small></h3><div id="drNext"></div></div>
   <div class="card"><h3><span class="stepn">4</span>K3 / Safety</h3><div class="form" id="drK3"></div></div>
   <div class="card"><h3><span class="stepn">5</span>Catatan / kendala</h3><textarea id="drNote" rows="3" placeholder="Contoh: hujan jam 13.00, material kabel belum datang" aria-label="Catatan harian"></textarea></div>
+  <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0"><span class="stepn">6</span>Foto hari ini</h3><button class="pri" id="drAddFoto" data-add="dok">+ Foto</button></div>
+    <p class="muted" style="margin:6px 0">Pilih foto yang ikut dikirim ke WhatsApp. <b>Semua foto tetap disimpan ke Drive</b> (folder Dokumentasi Harian/tanggal & folder item pekerjaan).</p>
+    <div id="drFoto"></div></div>
+  <div class="row"><button class="pri" id="drShare">Kirim ke WhatsApp (teks + foto)</button><button id="drCopy2">Salin teks saja</button></div>
   <p class="muted" id="drMsg">Isian tanggal terakhir tersimpan ke sheet Daily Report; semua tanggal tersimpan di sheet Riwayat. Volume “hari ini” otomatis dijumlahkan ke Realisasi Mingguan, jam kerja & K3 masuk ke Perhitungan Manhours.</p>
 </section>
 
@@ -334,7 +338,7 @@ if(!DB.projects.length){if(window.PR_REMOTE){const b=blank();b.id='proyek-drive'
 DB.projects.forEach(fix);if(!(DB.cur>=0&&DB.cur<DB.projects.length))DB.cur=0;
 let S=DB.projects[DB.cur];
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB));return true}catch(e){return false}};
-const switchTo=i=>{DB.cur=i;S=DB.projects[i];rW=wrW=null;$('calcForm').innerHTML='';save();renderAll();location.hash='ringkasan'};
+const switchTo=i=>{if(typeof PEND!=='undefined'&&PEND){alert('Ada perubahan yang belum disimpan. Tekan Simpan atau Batal dulu, baru pindah proyek.');$('pSel').value=String(DB.cur);return}if(typeof syncing!=='undefined'&&syncing){alert('Tunggu sebentar — data sedang disimpan/diambil dari Drive. Coba pindah proyek lagi setelah status menjadi "Tersimpan".');$('pSel').value=String(DB.cur);return}DB.cur=i;S=DB.projects[i];rW=wrW=null;$('calcForm').innerHTML='';save();if(typeof snap==='function'){COMMIT=JSON.stringify(S)}renderAll();location.hash='ringkasan'};
 const addProj=o=>{fix(o);if(DB.projects.some(q=>q.id===o.id))o.id=uid();DB.projects.push(o);switchTo(DB.projects.length-1)};
 
 function model(){
@@ -471,7 +475,17 @@ let drD=null;
 function drInfo(M,d){const cs=Math.min(...S.work.map(w=>dn(w.s)).filter(x=>x!=null));const day=isFinite(cs)?d-cs+1:null;
   const on=x=>M.work.map((w,i)=>({w,i})).filter(({w})=>dn(w.s)!=null&&dn(w.f)!=null&&dn(w.s)<=x&&dn(w.f)>=x);
   return {cs,day,today:on(d),next:on(d+1)}}
-function renderHarian(M){
+function renderDrFoto(){const el=$('drFoto');if(!el)return;$('drAddFoto').dataset.date=drD;
+  const L=S.dok.map((d,i)=>({d,i})).filter(({d})=>d.date===drD).sort((a,b)=>(a.d.time||'').localeCompare(b.d.time||''));
+  const card=({d,i},y)=>`<div class="lp">${d.foto?`<img src="${esc(d.foto)}" alt="Foto ${esc(d.item||UMUM)}" data-edit="dok" data-ix="${i}">`:`<span class="ph0">${d.fotoUrl?'Foto di Drive ✓':'Belum ada foto'}</span>`}
+    <div>${esc(d.time||'')} · ${esc(d.item||UMUM)}</div><div class="${d.fotoUrl?'grn':'muted'}">${d.fotoUrl?'✓ Di Drive':'Belum ke Drive'}</div>
+    <button data-lap="${i}">${y?'Keluarkan dari laporan':'Masukkan ke laporan'}</button></div>`;
+  const ya=L.filter(x=>x.d.lap!=='Tidak'),no=L.filter(x=>x.d.lap==='Tidak');
+  el.innerHTML=!L.length?'<p class="muted">Belum ada foto untuk tanggal ini. Tekan <b>+ Foto</b>.</p>':
+    `<b>✅ Masuk laporan (${ya.length})</b><div class="lapg">${ya.map(x=>card(x,1)).join('')||'<p class="muted">—</p>'}</div>`+
+    `<b>🗂️ Tidak masuk laporan — hanya disimpan ke Drive (${no.length})</b><div class="lapg no">${no.map(x=>card(x,0)).join('')||'<p class="muted">—</p>'}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lap]');if(!b)return;const d=S.dok[+b.dataset.lap];if(!d)return;d.lap=d.lap==='Tidak'?'Ya':'Tidak';dirty();save();renderDrFoto();renderDok()});
+function renderHarian(M){setTimeout(renderDrFoto,0);
   if(drD==null)drD=ds(todayN());if($('drDate').value!==drD)$('drDate').value=drD;
   const d=dn(drD),R=S.daily[drD]||{},I=drInfo(M,d);
   $('drDay').textContent=I.day==null?'':I.day<1?'Belum mulai (H-'+(1-I.day)+')':'Hari ke-'+I.day;
@@ -499,7 +513,7 @@ function drText(){const M=model(),d=dn(drD),R=S.daily[drD]||{},I=drInfo(M,d),mp=
   MPR.forEach((r,k)=>{if(+mp[k])L.push(r+' : '+mp[k])});
   L.push('','*Pekerjaan :*');I.today.forEach(({w,i})=>{const cum=M.realCum(w,999),v=(R.vol||{})[i];L.push('- '+w.item+' : '+(v?'hari ini '+num(v)+' '+w.unit+' · ':'')+'('+num(cum)+'/'+num(w.vol)+' '+w.unit+') '+pct(+w.vol?Math.min(1,cum/+w.vol):0,0))});if(!I.today.length)L.push('- (tidak ada jadwal)');
   L.push('','*Total Progres* : '+pct(M.ac,2),'','*Cuaca :* '+(R.cuaca||'Cerah')+(+R.hujan?' (berhenti '+num(+R.hujan)+' jam)':'')+' · jam kerja '+(R.jam||JK(d))+((+R.lti||+R.p3k)?'\n*K3 :* LTI '+(+R.lti||0)+' · P3K '+(+R.p3k||0):''),'','*Next Plan*');I.next.forEach(({w})=>L.push('- '+w.item));if(!I.next.length)L.push('- (tidak ada jadwal)');
-  if(R.note)L.push('','*Catatan :* '+R.note);return L.join('\n')}
+  if(R.note)L.push('','*Catatan :* '+R.note);const nf=S.dok.filter(x=>x.date===drD&&x.lap!=='Tidak').length;if(nf)L.push('','*Foto :* '+nf+' foto terlampir');return L.join('\n')}
 $('drDate').onchange=e=>{drD=e.target.value||ds(todayN());renderHarian(model())};
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.dr==null||!drD)return;const R=S.daily[drD]=S.daily[drD]||{};const k=t.dataset.dr;
   if(k.startsWith('mp')){R.mp=R.mp||[];R.mp[+k.slice(2)]=t.value===''?'':Math.max(0,+t.value)}else if(k==='lti'||k==='p3k'||k==='hujan')R[k]=t.value===''||+t.value===0?'':Math.max(0,+t.value);else R[k]=t.value;dirty();save();renderHarian(model())});
@@ -519,7 +533,20 @@ $('btnSaveRep').onclick=async()=>{const I=S.info;if(!I.dbWeekly||!dbOn()){$('pri
   try{const nm=fname('Weekly Report W'+wrW+' ('+(W&&W.s!=null?fd(W.s)+' - '+fd(W.e):'')+') '+(I.code||'')+'.html');
     const p=await call(GD,'create_file',{title:nm,parentId:I.dbWeekly,contentMimeType:'text/html',base64Content:btoa(unescape(encodeURIComponent(html))),disableConversionToGoogleType:true});
     const x=(p&&p.id)?p:(p&&p.content)||{};$('printMsg').textContent='Tersimpan di folder Weekly Report: '+nm+(x.viewUrl?' ✓':'')}catch(e){$('printMsg').textContent='Gagal menyimpan: '+errTxt(e)}};
-$('drCopy').onclick=async()=>{const t=drText();try{await navigator.clipboard.writeText(t);$('drMsg').textContent='Daily report disalin — tinggal tempel ke WhatsApp.'}catch(e){$('drMsg').textContent=t}};
+async function drFiles(){const L=S.dok.filter(d=>d.date===drD&&d.lap!=='Tidak').sort((a,b)=>(a.time||'').localeCompare(b.time||''));const out=[];
+  for(let k=0;k<L.length;k++){const d=L[k];const u=(d.fid&&await idbGet(d.fid))||d.foto;if(!/^data:image/.test(u||''))continue;const b=await (await fetch(u)).blob();
+    out.push(new File([b],`${drD} ${(d.time||'').replace(':','.')} ${d.item||UMUM} (${k+1}).jpg`.replace(/[\\/:*?"<>|]/g,'-'),{type:b.type||'image/jpeg'}))}return {files:out,miss:L.length-out.length}}
+async function drSend(onlyText){const t=drText();let copied=false;try{await navigator.clipboard.writeText(t);copied=true}catch(e){}
+  if(onlyText){$('drMsg').textContent=copied?'Teks daily report disalin — tinggal tempel ke WhatsApp.':t;return}
+  $('drMsg').textContent='Menyiapkan foto…';const {files,miss}=await drFiles();
+  const note=miss?' ('+miss+' foto hanya ada di Drive — tidak bisa dilampirkan dari perangkat ini)':'';
+  if(files.length&&navigator.canShare&&navigator.canShare({files})){try{await navigator.share({text:t,files});$('drMsg').textContent='✓ Dibagikan: teks + '+files.length+' foto. Pilih WhatsApp lalu kirim.'+(copied?' Teks juga sudah disalin.':'')+note;return}catch(e){if(e&&e.name==='AbortError'){$('drMsg').textContent='Dibatalkan.';return}}}
+  if(!files.length&&navigator.share){try{await navigator.share({text:t});$('drMsg').textContent='✓ Teks dibagikan (tidak ada foto laporan untuk tanggal ini).'+note;return}catch(e){if(e&&e.name==='AbortError'){$('drMsg').textContent='Dibatalkan.';return}}}
+  files.forEach((f,i)=>setTimeout(()=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()},i*400));
+  $('drMsg').textContent=(copied?'✓ Teks disalin':'Salin teks di bawah')+(files.length?' dan '+files.length+' foto laporan diunduh — tempel teksnya di WhatsApp lalu lampirkan fotonya.':' (tidak ada foto laporan untuk tanggal ini).')+note+(copied?'':'\n\n'+t)}
+$('drShare').onclick=()=>drSend(false);$('drCopy2').onclick=()=>drSend(true);
+$('drCopy').onclick=()=>drSend(false);
+$('drCopy_old').onclick=async()=>{const t=drText();try{await navigator.clipboard.writeText(t);$('drMsg').textContent='Daily report disalin — tinggal tempel ke WhatsApp.'}catch(e){$('drMsg').textContent=t}};
 function weekOpts(M,sel){let o='';for(let w=1;w<=M.nw;w++){const W=M.wk[w-1];o+=`<option value="${w}" ${w==sel?'selected':''}>W${w}${W.s!=null?' · '+fd(W.s)+' – '+fd(W.e):''}</option>`}return o}
 let rW=null,wrW=null;
 function renderReal(M){
@@ -723,7 +750,7 @@ document.addEventListener('change',e=>{const t=e.target;if(foEd&&t.dataset&&(t.d
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('#foNew,#foAdd,#foCancel,#foDraft,#foSave,[data-fodel],[data-foed],[data-fodelete]');if(!t)return;
   if(t.dataset.fodelete!=null){const i=+t.dataset.fodelete,f=(S.fo||[])[i];if(!f)return;
     if(!confirm('Hapus Form Order '+f.no+'?'+(f.sheetId?'\n\nFile FO di Drive akan dipindah ke Sampah (masih bisa dipulihkan 30 hari).':'')))return;
-    S.fo.splice(i,1);S.proc.forEach(p=>{if(p.fo===f.no)delete p.fo});S.delOk=S.delOk||{};S.delOk.fo=Date.now();foEd=null;dirty();save();renderAll();
+    S.fo.splice(i,1);S.proc.forEach(p=>{if(p.fo===f.no)delete p.fo});S.delOk=S.delOk||{};S.delOk.fo=Date.now();foEd=null;dirty();save();commit();renderAll();
     let msg='✓ Form Order '+esc(f.no)+' dihapus.';
     if(f.sheetId&&dbOn()){try{await call(GD,'trash_file',{fileId:f.sheetId});msg+=' File di Drive dipindah ke Sampah.'}catch(err){msg+=' File di Drive belum terhapus ('+esc((err&&err.message)||errTxt(err))+') — hapus manual di folder 07. Form Order.'}}
     const m=$('foList');if(m)m.insertAdjacentHTML('afterbegin','<p class="grn">'+msg+'</p>');return}
@@ -734,7 +761,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if(t.id==='foCancel'){foEd=null;renderFO();return}
   const d=foEd.d;d.items=d.items.filter((x,i)=>x.nama||i===0);
   const keep=()=>{S.fo=S.fo||[];S.foN=Math.max(S.foN||0,+((/(\d+)\s*$/.exec(d.no)||[])[1]||0));if(foEd.i<0){S.fo.push(d);foEd.i=S.fo.length-1}else S.fo[foEd.i]=d;
-    d.items.forEach(it=>{if(it.pi!==''&&S.proc[it.pi])S.proc[it.pi].fo=d.no});dirty();save()};
+    d.items.forEach(it=>{if(it.pi!==''&&S.proc[it.pi])S.proc[it.pi].fo=d.no});dirty();save();commit()};
   if(t.id==='foDraft'){keep();foEd=null;renderAll();return}
   if(!d.items.some(x=>x.nama)){$('foMsg').textContent='Isi minimal satu nama barang.';return}
   const I=S.info;if(!dbOn()||!I.dbFO||!I.dbFOT){keep();$('foMsg').textContent='Tersimpan di aplikasi. Untuk membuat file, isi ID folder & template Form Order di menu Simpan & Sinkron.';return}
@@ -789,17 +816,18 @@ function renderDok(){const D=[...new Set(S.dok.map(d=>d.date).filter(Boolean))].
   $('dkList').innerHTML=S.dok.map((d,i)=>({d,i})).filter(({d})=>(!fD||d.date===fD)&&(!fI||d.item===fI)).sort((a,b)=>((b.d.date||'')+(b.d.time||'')).localeCompare((a.d.date||'')+(a.d.time||''))).map(({d,i})=>`<button class="it" data-edit="dok" data-ix="${i}" style="display:block;text-align:left">
     ${d.foto?`<img src="${esc(d.foto)}" alt="Dokumentasi">`:`<span class="ph0">${d.fotoUrl?'Foto di Drive ✓':'Belum ada foto'}</span>`}
     <div class="t" style="margin-top:6px"><span>${fd(dn(d.date))} ${esc(d.time||'')}</span><span class="st ${d.fotoUrl?'Selesai':'On'}">${d.fotoUrl?'Di Drive':'Belum sinkron'}</span></div>
-    <div class="s"><span>${esc(d.item||UMUM)}</span>${d.note?`<span>${esc(d.note)}</span>`:''}</div></button>`).join('')||'<p class="muted">Belum ada foto dokumentasi.</p>'}
+    <div class="s"><span>${esc(d.item||UMUM)}</span>${d.note?`<span>${esc(d.note)}</span>`:''}<span>${d.lap==='Tidak'?'Tidak masuk laporan':'📝 Masuk laporan'}</span></div></button>`).join('')||'<p class="muted">Belum ada foto dokumentasi.</p>'}
 $('dkD').onchange=renderDok;$('dkI').onchange=renderDok;
 
 const FORMS={
   proc:{t:'Item pengadaan',f:[['item','Item material / peralatan'],['qty','Qty','number'],['unit','Satuan'],['brand','Merk / spesifikasi'],['vendor','Vendor'],['value','Nilai (Rp)','number'],['ps','Rencana mulai (PO)','date'],['pa','Rencana tiba di site','date'],['po','Tgl Purchase Order','date'],['dp','Tgl Down Payment','date'],['rd','Tgl Material Ready','date'],['os','Tgl Material on Site','date']]},
   work:{t:'Item pekerjaan',f:[['group','Kategori (sesuai S-Curve)','sel',()=>{const L=(S.info&&S.info.ssb)||window.PR_SSB;const c=L&&L.cats?L.cats.map(x=>x[0]):['Persiapan','Engineering','Sipil','Mekanikal','Elektrikal','Commissioning','Dokumen','Lainnya'];return [...new Set([...c,...S.work.map(w=>w.group).filter(Boolean)])]}],['item','Item pekerjaan'],['unit','Satuan'],['vol','Volume','number'],['value','Nilai (Rp)','number'],['s','Mulai (rencana)','date'],['f','Selesai (rencana)','date'],['mp','Manpower (orang)','number']]},
   punch:{t:'Temuan punch list',f:[['date','Tanggal temuan','date'],['area','Area / lokasi'],['cat','Kategori','sel',['Sipil','Mekanikal','Elektrikal','K3 / Safety','Dokumen','Lainnya']],['desc','Deskripsi temuan','area'],['prio','Prioritas','sel',['Tinggi','Sedang','Rendah']],['pic','PIC'],['due','Target selesai','date'],['before','Foto BEFORE','photo'],['status','Status','sel',['Open','In Progress','Closed']],['closed','Tanggal closed','date'],['after','Foto AFTER (wajib untuk Closed)','photo']]},
-  dok:{t:'Foto dokumentasi',f:[['date','Tanggal','date'],['item','Item pekerjaan','sel',()=>[UMUM,...S.work.map(w=>w.item)]],['note','Keterangan (opsional)','area'],['foto','Foto (cap tanggal & logo otomatis)','photo']]},
+  dok:{t:'Foto dokumentasi',f:[['date','Tanggal','date'],['item','Item pekerjaan','sel',()=>[UMUM,...S.work.map(w=>w.item)]],['note','Keterangan (opsional)','area'],['lap','Masuk laporan harian (WA)?','sel',['Ya','Tidak']],['foto','Foto (cap tanggal & logo otomatis)','photo']]},
   kas:{t:'Transaksi kas',f:[['date','Tanggal','date'],['cat','Kategori','sel',['Penerimaan kas','Material kecil','Konsumsi','Transport / BBM','Parkir / tol','Sewa alat','Upah harian','Lain-lain']],['desc','Uraian','area'],['in','Masuk (Rp)','number'],['out','Keluar (Rp)','number'],['po','No. PO'],['nota','No. nota'],['pic','Dibayar oleh / PIC'],['note','Keterangan'],['foto','Foto nota (wajib untuk pengeluaran)','photo']]}};
 let ed=null;
-function openEd(kind,ix){const F=FORMS[kind],list=S[kind],o=ix==null?{}:list[ix];ed={kind,ix};
+let edPre=null;
+function openEd(kind,ix){const F=FORMS[kind],list=S[kind],o=ix==null?Object.assign({},edPre||{}):list[ix];edPre=null;ed={kind,ix};
   $('dlgT').textContent=(ix==null?'Tambah ':'Ubah ')+F.t.toLowerCase();$('dlgDel').style.display=ix==null?'none':'';
   ed.ph={};ed.rm={};F.f.filter(f=>f[2]==='photo').forEach(f=>ed.ph[f[0]]=o[f[0]]||'');
   $('dlgF').innerHTML=F.f.map(f=>{const v=esc(o[f[0]]??(ix==null&&f[2]==='date'&&f[0]==='date'?ds(todayN()):''));
@@ -829,11 +857,11 @@ $('dlgOk').onclick=()=>{const F=FORMS[ed.kind],o=ed.ix==null?(ed.kind==='work'?{
   if(ed.kind==='kas'){if(!o.date)o.date=ds(todayN());if(!(+o.in>0)&&!(+o.out>0)){$('dlgE').textContent='Isi nominal Masuk atau Keluar.';return}}
   const nm=o.item??o.desc;if(!nm){$('dlgE').textContent='Nama item / deskripsi wajib diisi.';return}
   const a=ed.kind==='proc'?['ps','pa']:ed.kind==='work'?['s','f']:null;if(a&&o[a[0]]&&o[a[1]]&&dn(o[a[1]])<dn(o[a[0]])){$('dlgE').textContent='Tanggal selesai/tiba harus sama atau setelah tanggal mulai.';return}
-  if(ed.ix==null)S[ed.kind].push(o);else S[ed.kind][ed.ix]=o;S.sample=false;dirty();if(!save()){$('dlgE').innerHTML='<span class="red">Penyimpanan perangkat penuh. Buat cadangan, lalu hapus foto lama atau temuan yang sudah tidak diperlukan.</span>';return}closeEd();renderAll()};
+  if(ed.ix==null)S[ed.kind].push(o);else S[ed.kind][ed.ix]=o;S.sample=false;if(ed.kind==='dok'&&/^data:/.test(o.foto||'')&&(ed.ix==null||ed.rm.foto||!o.fid)){o.fid=o.fid||uid();idbPut(o.fid,o.foto)}dirty();if(!save()){$('dlgE').innerHTML='<span class="red">Penyimpanan perangkat penuh. Buat cadangan, lalu hapus foto lama atau temuan yang sudah tidak diperlukan.</span>';return}closeEd();commit();renderAll()};
 $('dlgDel').onclick=()=>{if($('dlgDel').dataset.c!=='1'){$('dlgDel').dataset.c='1';$('dlgDel').textContent='Yakin hapus?';return}
-  S.delOk=Object.assign({},S.delOk,{[ed.kind]:Date.now()});S[ed.kind].splice(ed.ix,1);$('dlgDel').dataset.c='';$('dlgDel').textContent='Hapus';dirty();save();closeEd();renderAll()};
+  S.delOk=Object.assign({},S.delOk,{[ed.kind]:Date.now()});S[ed.kind].splice(ed.ix,1);$('dlgDel').dataset.c='';$('dlgDel').textContent='Hapus';dirty();save();closeEd();commit();renderAll()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-edit],[data-add]');if(!b)return;
-  $('dlgDel').dataset.c='';$('dlgDel').textContent='Hapus';b.dataset.add?openEd(b.dataset.add,null):openEd(b.dataset.edit,+b.dataset.ix)});
+  $('dlgDel').dataset.c='';$('dlgDel').textContent='Hapus';if(b.dataset.date)edPre={date:b.dataset.date};b.dataset.add?openEd(b.dataset.add,null):openEd(b.dataset.edit,+b.dataset.ix)});
 
 const loadImg=src=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src});
 const readURL=f=>new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>res(r.result);r.readAsDataURL(f)});
@@ -893,8 +921,17 @@ $('pAdd').onclick=()=>{addProj(blank());location.hash='proyek'};
 let MCP=null,syncT=null,syncing=false,syncQ=false,lastPull=0,retryN=0;
 const APPROWS=60,SH='Google Sheets',GD='Google Drive',CAP={proc:15,work:35,weeks:52,punch:300,kas:200};
 const dbOn=()=>!!(MCP&&S&&S.info&&S.info.dbSheet&&!S.sample);
-function setSync(t,cls){const h=$('hSync');h.hidden=!dbOn();h.textContent=t;h.title=t;h.className='pill sync '+(cls||'');$('dbMsg').textContent=t}
-function dirty(){if(!S)return;S.updatedAt=Date.now();if(dbOn()){clearTimeout(syncT);syncT=setTimeout(()=>pushDB(),3500);setSync('Menunggu simpan ke Drive…','')}}
+function setSync(t,cls){if(cls==='ok')snap();const h=$('hSync');h.hidden=!dbOn();h.textContent=t;h.title=t;h.className='pill sync '+(cls||'');$('dbMsg').textContent=t}
+function dirty(){if(!S)return;S.updatedAt=Date.now();if(!PEND){PEND=true;try{localStorage.setItem(BKEY,JSON.stringify({id:S.id,s:COMMIT}))}catch(e){}}clearTimeout(syncT);bar();if(dbOn())setSync('Belum disimpan — tekan Simpan','')}
+var PEND=false,COMMIT=null,BKEY=KEY+'-belum-simpan';
+function bar(){const b=$('saveBar');if(b)b.hidden=!PEND}
+function snap(){if(!PEND&&S)COMMIT=JSON.stringify(S)}
+(()=>{try{const b=JSON.parse(localStorage.getItem(BKEY)||'null');if(b&&b.id===S.id&&b.s){PEND=true;COMMIT=b.s}else localStorage.removeItem(BKEY)}catch(e){}if(!COMMIT)COMMIT=JSON.stringify(S);document.readyState==='loading'?addEventListener('DOMContentLoaded',bar):bar()})();
+function commit(){PEND=false;try{localStorage.removeItem(BKEY)}catch(e){}save();snap();bar();if(dbOn()){clearTimeout(syncT);pushDB()}else setSync('Tersimpan di perangkat · '+jam(),'ok')}
+function carry(o){o.syncedRev=S.syncedRev;o.cpSnap=S.cpSnap;o.info=o.info||{};['dbDayF','dbItemF'].forEach(k=>{if(S.info[k])o.info[k]=S.info[k]});
+  ['punch','kas','dok','fo'].forEach(k=>(o[k]||[]).forEach((x,i)=>{const y=(S[k]||[])[i];if(!y)return;Object.keys(y).forEach(f=>{if(/(Url|sheetId)$/.test(f)&&y[f]&&!x[f]){x[f]=y[f];const b=f.replace(/Url$/,'');if(b!==f&&x[b]&&y[b]&&x[b].length>y[b].length)x[b]=y[b]}})}))}
+function discard(){if(!PEND)return;if(!confirm('Batalkan semua perubahan yang belum disimpan?\nIsian akan kembali seperti terakhir disimpan.'))return;
+  let o;try{o=JSON.parse(COMMIT)}catch(e){return}carry(o);o.id=S.id;DB.projects[DB.cur]=o;S=o;PEND=false;try{localStorage.removeItem(BKEY)}catch(e){}save();rW=wrW=null;renderAll();bar();setSync(dbOn()?'Perubahan dibatalkan · data sama dengan Drive':'Perubahan dibatalkan','ok')}
 const errTxt=e=>{const c=e&&e.code;return c==='needs_reauth'?'Koneksi Google perlu disambung ulang (claude.ai → Settings → Connectors).':
   (c==='server_not_connected'||c==='selection_required'||c==='server_not_found')?'Google Sheets / Google Drive belum tersambung di akun Claude ini.':
   (c==='not_in_manifest'||c==='blocked_by_policy')?'Akses Google untuk aplikasi ini belum diizinkan.':
@@ -974,6 +1011,10 @@ async function dayFolder(d){const I=S.info;I.dbDayF=I.dbDayF||{};if(I.dbDayF[d])
   const id=await mkFolder(I.dbDay,d+' ('+HR[new Date(n*864e5).getUTCDay()]+')');if(id){I.dbDayF[d]=id;save()}return id}
 async function itemFolder(item){const I=S.info;I.dbItemF=I.dbItemF||{};if(!item||item===UMUM)return '';if(I.dbItemF[item])return I.dbItemF[item];if(!I.dbItem)return '';
   const ix=S.work.findIndex(w=>w.item===item);const id=await mkFolder(I.dbItem,String(ix+1).padStart(2,'0')+'. '+item);if(id){I.dbItemF[item]=id;save()}return id}
+const IDB=()=>new Promise((res,rej)=>{try{const r=indexedDB.open('proyekrapi-foto',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+async function idbPut(k,v){try{const db=await IDB();db.transaction('f','readwrite').objectStore('f').put({v,t:Date.now()},k)}catch(e){}}
+async function idbGet(k){try{const db=await IDB();return await new Promise(r=>{const q=db.transaction('f').objectStore('f').get(k);q.onsuccess=()=>r(q.result&&q.result.v);q.onerror=()=>r(null)})}catch(e){return null}}
+(async()=>{try{const db=await IDB(),st=db.transaction('f','readwrite').objectStore('f'),lim=Date.now()-21*864e5;st.openCursor().onsuccess=e=>{const c=e.target.result;if(!c)return;if(c.value.t<lim)c.delete();c.continue()}}catch(e){}})();
 async function thumb(d){try{const im=await loadImg(d),k=Math.min(1,320/Math.max(im.width,im.height));if(k>=1&&d.length<60000)return d;const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)}catch(e){return d}}
 async function setUp(data,df,uf,url){if(!url)return;const t=await thumb(data);[S.punch,S.kas,S.dok].forEach(L=>L.forEach(o=>{if(o[df]===data&&!o[uf]){o[uf]=url;o[df]=t}}));save()}
 async function uploadPhotos(){const I=S.info,code=(I.code||'PRJ');let n=0;
@@ -986,11 +1027,11 @@ async function uploadPhotos(){const I=S.info,code=(I.code||'PRJ');let n=0;
     if(needItem&&!d.fotoItemUrl){const f=await itemFolder(d.item);if(f){const u=await upPhoto(data,f,nm);S.dok.forEach(o=>{if(o.foto===data&&!o.fotoItemUrl)o.fotoItemUrl=u});n++;save()}}
     if(!d.fotoUrl){const f=await dayFolder(d.date||ds(todayN()));if(f){await setUp(data,'foto','fotoUrl',await upPhoto(data,f,nm));n++}}}
   return n}
-async function pushDB(merged){if(!dbOn())return;if(syncing){syncQ=true;return}syncing=true;clearTimeout(syncT);const sid=S.info.dbSheet;
+async function pushDB(merged){if(!dbOn())return;if(PEND){setSync('Belum disimpan — tekan Simpan','');return}if(syncing){syncQ=true;return}syncing=true;clearTimeout(syncT);const sid=S.info.dbSheet,pid=S.id;const same=()=>{if(S.id!==pid||S.info.dbSheet!==sid)throw {message:'proyek berganti saat menyimpan — dibatalkan',code:'pin'}};
   try{if(!merged){setSync('Mengecek data di Drive…','');const R=await remoteState(sid);if(R&&R.rrev>(S.syncedRev||0)&&R.rrev!==S.updatedAt)mergeRemote(R.o,R.rrev);else if(R)keepLists(R.o)}
-    try{await sheetProcDates(sid)}catch(e){console.warn('tanggal pengadaan dari sheet',e)}
-    try{await sheetCPActual(sid)}catch(e){console.warn('volume actual dari sheet',e)}
-    const rev=S.updatedAt||Date.now();setSync('Menyimpan ke Drive…','');const nf=await uploadPhotos();const {out,warn,imgs}=sheetData();
+    same();try{await sheetProcDates(sid)}catch(e){console.warn('tanggal pengadaan dari sheet',e)}
+    same();try{await sheetCPActual(sid)}catch(e){console.warn('volume actual dari sheet',e)}
+    same();const rev=S.updatedAt||Date.now();setSync('Menyimpan ke Drive…','');const nf=await uploadPhotos();same();const {out,warn,imgs}=sheetData();
     const js=appJson(),ch=[];for(let i=0;i<js.length;i+=40000)ch.push([js.slice(i,i+40000),i?'':String(rev)]);
     if(ch.length>APPROWS)throw {message:'data aplikasi terlalu besar'};while(ch.length<APPROWS)ch.push(['','']);
     const ops=out.map(([rg,v,sx])=>({tool:'update_values',input:{spreadsheetId:sx||sid,range:rg,values:v}}));
@@ -1048,8 +1089,10 @@ function keepLists(o){if(!o)return;let n=0;const del=S.delOk||{};
   if(n){save();renderAll();console.warn('keepLists: '+n+' data dari Drive dipertahankan')}return n}
 async function remoteState(sid){const v=vals(await call(SH,'get_values',{spreadsheetId:sid,range:'_app!A1:B'+APPROWS})).filter(r=>r&&r[0]);
   if(!v.length||!v[0][0])return null;return {rrev:+(v[0][1]||0),o:JSON.parse(v.map(r=>r[0]||'').join(''))}}
-async function pullDB(force){if(!dbOn()||syncing)return;lastPull=Date.now();const sid=S.info.dbSheet;
-  try{setSync('Mengecek data di Drive…','');const v=vals(await call(SH,'get_values',{spreadsheetId:sid,range:'_app!A1:B'+APPROWS})).filter(r=>r&&r[0]);
+async function pullDB(force){if(!dbOn()||syncing)return;if(PEND){setSync('Belum disimpan — tekan Simpan / Batal dulu','');return}lastPull=Date.now();const sid=S.info.dbSheet,pid=S.id;syncing=true;let vv;
+  try{setSync('Mengecek data di Drive…','');vv=await call(SH,'get_values',{spreadsheetId:sid,range:'_app!A1:B'+APPROWS})}catch(e){syncing=false;setSync(errTxt(e),'err');return}finally{syncing=false}
+  if(S.id!==pid||S.info.dbSheet!==sid)return; // proyek sudah diganti — hasil diabaikan
+  try{const v=vals(vv).filter(r=>r&&r[0]);
     if(!v.length||!v[0][0]){setSync('Menyimpan data ke S-Curve Drive…','');return pushDB()}
     const rrev=+(v[0][1]||0),o=JSON.parse(v.map(r=>r[0]||'').join(''));const lrev=S.updatedAt||0;
     if(!force&&unsynced()&&rrev>(S.syncedRev||0)&&rrev!==S.updatedAt){mergeRemote(o,rrev);setSync('Data Drive lebih baru — digabung dengan isian di perangkat ini…','');return pushDB(true)}
@@ -1070,10 +1113,12 @@ function renderDB(){const I=S.info,F=[['dbSheet','ID file S-Curve (Google Sheet)
   $('bPush').disabled=$('bPull').disabled=!dbOn();$('hSync').hidden=!dbOn()}
 document.addEventListener('change',async e=>{const t=e.target;if(t.id==='lgIn'&&t.files[0]){try{const im=await loadImg(await readURL(t.files[0]));const c=document.createElement('canvas'),k=Math.min(1,400/im.width);c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);S.info.logo=c.toDataURL('image/jpeg',.85);dirty();save();renderDB()}catch(err){}return}
   if(!t.dataset||!t.dataset.db)return;const v=t.value.trim();const m=/\/d\/([A-Za-z0-9_-]{20,})|folders\/([A-Za-z0-9_-]{20,})/.exec(v);S.info[t.dataset.db]=m?(m[1]||m[2]):v;dirty();save();renderDB()});
-$('bPush').onclick=()=>pushDB();$('bPull').onclick=()=>pullDB(true);
+$('bPush').onclick=()=>commit();$('bPull').onclick=()=>pullDB(true);
 const unsynced=()=>S&&S.updatedAt&&S.syncedRev!==S.updatedAt;
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!dbOn())return;if(unsynced()){if(!syncing)pushDB()}else if(Date.now()-lastPull>60000)pullDB()});
-addEventListener('online',()=>{if(dbOn()&&unsynced()&&!syncing)pushDB()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!dbOn())return;if(unsynced()){if(!syncing&&!PEND)pushDB()}else if(Date.now()-lastPull>60000)pullDB()});
+addEventListener('online',()=>{if(dbOn()&&unsynced()&&!syncing&&!PEND)pushDB()});
+document.addEventListener('click',e=>{const t=e.target;if(t.id==='sbOk')commit();else if(t.id==='sbX')discard()});
+addEventListener('beforeunload',e=>{if(PEND){e.preventDefault();e.returnValue=''}});
 const pinGet=()=>{try{return localStorage.getItem('pr-pin')||''}catch(_){return ''}};
 const GAS=(window.google&&google.script&&google.script.run)?{callTool:(srv,tool,inp)=>new Promise((res,rej)=>{const go=retry=>google.script.run
   .withSuccessHandler(p=>res({payload:p}))
@@ -1160,7 +1205,19 @@ h3 small{font-size:14px;font-weight:500}
 /* jendela isian (dialog) selalu di atas menu bawah; menu bawah disembunyikan saat dialog terbuka */
 .ov{z-index:9500}.dlg .acts{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 body:has(.ov.on) #bnav,body:has(#mDlg.on) #bnav{display:none!important}
+/* bar Simpan / Batal */
+#saveBar{position:fixed;left:0;right:0;bottom:0;z-index:8600;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#fff4d6;color:#5a4300;border-top:2px solid #e0a800;box-shadow:0 -4px 14px #0000002a;font-size:15px}
+#saveBar[hidden]{display:none}#saveBar b{flex:1 1 160px}#saveBar button{min-height:44px;padding:0 18px;font-size:15px}
+@media (max-width:820px){#saveBar{bottom:calc(58px + env(safe-area-inset-bottom));padding-bottom:10px}}
+body:has(.ov.on) #saveBar,body:has(#mDlg.on) #saveBar{display:none!important}@media print{#saveBar{display:none!important}}
+body:has(#saveBar:not([hidden])) main{padding-bottom:150px}
+.lapg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:6px 0 12px}
+.lapg .lp{border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--pan);font-size:12px}
+.lapg .lp img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;display:block}
+.lapg .lp button{width:100%;margin-top:6px;min-height:36px;font-size:13px}
+.lapg.no .lp{opacity:.75}
 </style>
+<div id="saveBar" hidden role="region" aria-label="Simpan perubahan"><b>⚠ Ada perubahan belum disimpan</b><button id="sbX">Batal</button><button class="pri" id="sbOk">Simpan</button></div>
 <nav id="bnav" aria-label="Menu utama">
   <a href="#ringkasan" data-t="ringkasan"><span class="ic">🏠</span><span>Beranda</span></a>
   <a href="#harian" data-t="harian"><span class="ic">📝</span><span>Harian</span></a>
