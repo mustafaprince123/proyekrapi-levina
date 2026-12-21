@@ -67,7 +67,18 @@ section{display:none}section.on{display:block}
   </div>
   <nav id="nav"></nav>
 </header>
-<main>
+<main><style>
+#offBar,#lagBar{margin:0 0 12px;padding:10px 14px;border-radius:12px;font-size:14px;line-height:1.55}
+#offBar.off{background:#3d4a5c;color:#fff}#offBar.warn{background:light-dark(#fff4d6,#3a2f12);border:1px solid #e0b44c}
+#lagBar{background:light-dark(#fde8e6,#3a1714);border:1px solid var(--red)}
+#offBar button,#lagBar button{min-height:32px;padding:2px 10px;margin-left:4px}#offBar a{color:inherit;font-weight:700}
+.sync.off{background:#8a5a00}.wrc.due{border:2px solid var(--or)}
+.pcards{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.pcard{margin:0}.pcard.late{border-left:5px solid var(--red)}.pcard.cur{outline:2px solid var(--or)}.pcard .pname{font-weight:700;font-size:16px}
+.pcard .mini{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;font-size:12px;color:var(--mut)}.pcard .mini b{display:block;font-size:14px;color:var(--ink,inherit)}
+.logd{margin:16px 0 6px;color:var(--mut)}.logi{margin:0 0 8px;padding:10px 14px}.logi ul{margin:6px 0 0;padding-left:20px}.logi li{margin:2px 0}
+@media print{#offBar,#lagBar,#wrCard{display:none!important}}
+</style><div id="offBar" class="noprint" hidden></div><div id="lagBar" class="noprint" hidden></div>
 
 <style>
 .hero{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);align-items:start}
@@ -93,6 +104,7 @@ section{display:none}section.on{display:block}
   <h2 id="dTitle">Ringkasan proyek</h2>
   <div class="card hcard"><p id="dSub" class="lead"></p><div class="pbig" aria-hidden="true"><i id="pbA"></i><b id="pbP"></b></div><div class="row muted pbl"><span><i class="dot a"></i>Aktual <b id="pbAv"></b></span><span><i class="dot p"></i>Target minggu ini <b id="pbPv"></b></span></div></div>
   <div class="qa"><a href="#harian"><span class="ic">📝</span><span>Isi laporan harian</span></a><a href="#dokumentasi"><span class="ic">📷</span><span>Tambah foto</span></a><a href="#punch-list"><span class="ic">⚠️</span><span>Catat temuan</span></a><a href="#kas"><span class="ic">💰</span><span>Catat kas</span></a></div>
+  <div class="card" id="wrCard" hidden></div>
   <div class="grid" id="kpis" style="margin-bottom:16px"></div>
   <div class="hero">
     <div class="card"><div class="row" style="justify-content:space-between"><h3>Kurva S</h3><div class="lg"><span><i style="background:var(--navy)"></i>Rencana</span><span><i style="background:var(--red)"></i>Aktual</span></div></div><svg class="chart" id="chart1"></svg></div>
@@ -211,6 +223,19 @@ tr.sec td{background:color-mix(in srgb,var(--or) 25%,transparent);font-weight:70
   <p class="muted" id="drMsg">Isian tanggal terakhir tersimpan ke sheet Daily Report; semua tanggal tersimpan di sheet Riwayat. Volume “hari ini” otomatis dijumlahkan ke Realisasi Mingguan, jam kerja & K3 masuk ke Perhitungan Manhours.</p>
 </section>
 
+<section id="semua">
+  <div class="row" style="justify-content:space-between"><h2>Semua proyek</h2><button type="button" id="allPull">↻ Perbarui semua dari Drive</button></div>
+  <p class="muted" id="allMsg" style="margin-top:0">Ringkasan semua proyek di perangkat ini. Ketuk nama proyek untuk membukanya.</p>
+  <div class="grid" id="allKpi" style="margin-bottom:12px"></div>
+  <div class="pcards" id="allList"></div>
+</section>
+
+<section id="riwayat">
+  <h2>Riwayat perubahan</h2>
+  <div class="card row"><label style="flex:1 1 200px">Nama Anda (dicatat di setiap simpan)<input id="logName" autocomplete="name"></label><label style="flex:1 1 160px">Oleh<select id="logBy"></select></label><label style="flex:2 1 220px">Cari<input id="logQ" type="search" placeholder="mis. Realisasi W3, Punch list, Kas"></label></div>
+  <div id="logList"></div>
+</section>
+
 <section id="laporan">
   <div class="card row noprint"><label style="flex:1 1 160px">Minggu laporan <select id="wrWeek"></select></label>
     <button class="dark" id="btnPrint">Cetak / simpan PDF</button><button id="btnCopyRep">Salin ringkasan</button><button id="btnSaveRep">Simpan ke Drive</button><button class="pri" id="btnPpt">Unduh PPT Weekly Update</button><a id="pptLink" hidden target="_blank" rel="noopener" style="align-self:center;font-weight:700">Buka PPT di Drive ↗</a></div>
@@ -294,8 +319,8 @@ tr.sec td{background:color-mix(in srgb,var(--or) 25%,transparent);font-weight:70
 <script>
 {
 const KEY='proyekrapi-solar-v1', NW=52;
-const TABS=[['ringkasan','Beranda'],['kurva-s','Kurva S'],['pekerjaan','Construction Progress'],['realisasi','Realisasi Mingguan'],['pengadaan','Procurement Progress'],['bobot','Work Percentage'],['harian','Laporan Harian'],['laporan','Laporan Mingguan'],['punch-list','Punch List'],['dokumentasi','Foto Dokumentasi'],['kas','Kas Lapangan'],['form-order','Form Order'],['proyek','Data Proyek'],['kalkulator','Kalkulator'],['data','Simpan & Sinkron']];
-const TDESC={ringkasan:'Progres & yang perlu ditindaklanjuti','kurva-s':'Grafik rencana vs aktual',laporan:'Rekap mingguan, cetak PDF',harian:'Pekerja, cuaca, progres hari ini',realisasi:'Isi volume per minggu',dokumentasi:'Foto lapangan + cap tanggal','punch-list':'Temuan & perbaikan',kas:'Pengeluaran & nota','form-order':'Permintaan barang, lead time otomatis',pekerjaan:'Progres per item pekerjaan',pengadaan:'Status PO sampai on site',bobot:'Bobot & nilai pekerjaan',proyek:'Info proyek & jadwal',kalkulator:'Hitung kapasitas & penghematan',data:'Simpan ke Drive, cadangan data'};
+const TABS=[['ringkasan','Beranda'],['kurva-s','Kurva S'],['pekerjaan','Construction Progress'],['realisasi','Realisasi Mingguan'],['pengadaan','Procurement Progress'],['bobot','Work Percentage'],['harian','Laporan Harian'],['laporan','Laporan Mingguan'],['punch-list','Punch List'],['dokumentasi','Foto Dokumentasi'],['kas','Kas Lapangan'],['form-order','Form Order'],['proyek','Data Proyek'],['kalkulator','Kalkulator'],['data','Simpan & Sinkron'],['semua','Semua Proyek'],['riwayat','Riwayat Perubahan']];
+const TDESC={ringkasan:'Progres & yang perlu ditindaklanjuti','kurva-s':'Grafik rencana vs aktual',laporan:'Rekap mingguan, cetak PDF',harian:'Pekerja, cuaca, progres hari ini',realisasi:'Isi volume per minggu',dokumentasi:'Foto lapangan + cap tanggal','punch-list':'Temuan & perbaikan',kas:'Pengeluaran & nota','form-order':'Permintaan barang, lead time otomatis',pekerjaan:'Progres per item pekerjaan',pengadaan:'Status PO sampai on site',bobot:'Bobot & nilai pekerjaan',proyek:'Info proyek & jadwal',kalkulator:'Hitung kapasitas & penghematan',data:'Simpan ke Drive, cadangan data',semua:'Progres, kas & status tiap proyek',riwayat:'Siapa mengubah apa & kapan'};
 const TMAIN=['ringkasan','harian','dokumentasi','punch-list','kurva-s','laporan'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -425,7 +450,7 @@ function chart(svg,M){
 
 function renderAll(){
   const M=model();
-  $('pSel').innerHTML=DB.projects.map((p,i)=>`<option value="${i}" ${i===DB.cur?'selected':''}>${esc(p.info.name||'Proyek tanpa nama')}${p.sample?' (contoh)':''}</option>`).join('');$('hWeek').textContent=M.cur?'Minggu W'+M.cur:'Belum mulai';
+  $('pSel').innerHTML=DB.projects.map((p,i)=>`<option value="${i}" ${i===DB.cur?'selected':''}>${unsyncedP(p)?'● ':''}${esc(p.info.name||'Proyek tanpa nama')}${p.sample?' (contoh)':''}</option>`).join('');$('hWeek').textContent=M.cur?'Minggu W'+M.cur:'Belum mulai';
   const hs=$('hStat');hs.textContent=M.status==='Lagging'?'Terlambat':M.status==='On Track'?'Sesuai jadwal':M.status;hs.className='pill '+(M.status==='Lagging'?'lag':M.status==='On Track'?'ok':'');
   $('sampleNote').style.display=S.sample?'':'none';
   // dashboard
@@ -447,6 +472,7 @@ function renderAll(){
   $('wkList').innerHTML=M.work.map(w=>`<div class="li"><span>${esc(w.item)}</span><span class="muted">${pct(w.act,0)} / ${pct(w.plan,0)}</span><div class="bar"><i style="width:${w.act*100}%"></i></div></div>`).join('')||'<p class="muted">Belum ada item.</p>';
   drawCharts=()=>{chart($('chart1'),M);chart($('chart2'),M)};drawCharts();
   renderInfo(M);renderProc(M);renderWork(M);renderBobot(M);renderHarian(M);renderReal(M);renderKurva(M);renderReport(M);renderPunch();renderKas();renderDok();renderCalc();try{renderFO()}catch(e){console.warn(e)}if(typeof renderDB==='function'&&$('dbForm'))try{renderDB()}catch(e){}
+  try{v36Render(M)}catch(e){console.warn(e)}
 }
 let drawCharts=()=>{};
 
@@ -457,7 +483,7 @@ function renderInfo(M){
   if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#proyek'))return;
   $('infoForm').innerHTML=INFO.map(f=>`<label>${f[1]}<input data-i="${f[0]}" type="${f[2]||'text'}" value="${esc(S.info[f[0]])}"></label>`).join('')+
     `<label>Minggu berjalan<input disabled value="${M.cur?'W'+M.cur:'–'}"></label><label>Durasi<input disabled value="${M.prjWeeks} minggu"></label>`;
-  $('wForm').innerHTML=`<label>Pengadaan (%)<input data-i="wProc" type="number" min="0" max="100" step="1" value="${Math.round((+S.info.wProc||0)*100)}"></label><label>Pekerjaan (%)<input disabled value="${Math.round(M.kw*100)}"></label><label>Total bobot item<input disabled value="${pct(M.tb,1)}"></label>`;
+  $('wForm').innerHTML=`<label>Pengadaan (%)<input data-i="wProc" type="number" min="0" max="100" step="1" value="${Math.round((+S.info.wProc||0)*100)}"></label><label>Pekerjaan (%)<input disabled value="${Math.round(M.kw*100)}"></label><label>Total bobot item<input disabled value="${pct(M.tb,1)}"></label><label>Batas peringatan terlambat (%)<input data-i="lagTh" type="number" min="0.5" max="50" step="0.5" inputmode="decimal" value="${esc(S.info.lagTh||5)}"></label>`;
 }
 document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.i){const k=t.dataset.i;S.info[k]=k==='wProc'?Math.min(100,Math.max(0,+t.value||0))/100:t.value;S.sample=S.sample&&false;(dirty(),save());renderAll()}
@@ -755,14 +781,16 @@ async function makePpt(w){await loadPptx();const M=model(),I=M.I,D=weekData(M,w)
     page('Completed, on-progress, and upcoming tasks update','Ongoing ('+per+')',ong,o=>o.f!=null&&ref!=null&&o.f+1<ref?{text:'Delayed',options:{color:'C0271C',bold:true}}:'Open');
     page('Completed, on-progress, and upcoming tasks update','Upcoming tasks next week ('+(next0!=null?fds(next0)+' \u2013 '+fds(next1):'')+')',up,()=>'')}
   // 11. Work documentation
-  {const s=base('Work Documentation');const ph=(S.dok||[]).filter(d=>/^data:image/.test(d.foto||'')&&(D.s==null||(dn(d.date)!=null&&dn(d.date)>=D.s&&dn(d.date)<=D.e)));
-    const L=(ph.length?ph:(S.dok||[]).filter(d=>/^data:image/.test(d.foto||''))).slice(-6);
-    if(!L.length)s.addText('Belum ada foto dokumentasi pada minggu ini.',{x:.5,y:3,w:12,h:.5,fontFace:F,fontSize:14,color:MUT,align:'center'});
-    L.forEach((d,i)=>{const x=.6+(i%3)*4.2,y=1.05+Math.floor(i/3)*2.95;s.addImage({data:d.foto.replace(/^data:/,''),x,y,w:3.8,h:2.3,sizing:{type:'contain',w:3.8,h:2.3}});
-      s.addText((d.item&&d.item!==UMUM?d.item:'')+(d.note?(d.item&&d.item!==UMUM?' \u2013 ':'')+d.note:'')||fds(dn(d.date)),{x,y:y+2.32,w:3.8,h:.45,fontFace:F,fontSize:10,bold:true,align:'center',color:INK})})}
+  {const src=d=>{const x=PPTPH[d.fid]||d.foto||'';return /^data:image/.test(x)?x:''};const ph=(S.dok||[]).filter(d=>src(d)&&(D.s==null||(dn(d.date)!=null&&dn(d.date)>=D.s&&dn(d.date)<=D.e)));
+    const L=(ph.length?ph:(S.dok||[]).filter(d=>src(d)).slice(-6)).slice(-12);
+    for(let q=0;q<Math.max(1,Math.ceil(L.length/6));q++){const s=base('Work Documentation'+(L.length>6?' ('+(q+1)+')':''));const G6=L.slice(q*6,q*6+6);
+      if(!G6.length)s.addText('Belum ada foto dokumentasi pada minggu ini.',{x:.5,y:3,w:12,h:.5,fontFace:F,fontSize:14,color:MUT,align:'center'});
+      G6.forEach((d,i)=>{const x=.6+(i%3)*4.2,y=1.05+Math.floor(i/3)*2.95;s.addImage({data:src(d).replace(/^data:/,''),x,y,w:3.8,h:2.3,sizing:{type:'contain',w:3.8,h:2.3}});
+        s.addText((d.item&&d.item!==UMUM?d.item:'')+(d.note?(d.item&&d.item!==UMUM?' \u2013 ':'')+d.note:'')||fds(dn(d.date)),{x,y:y+2.32,w:3.8,h:.45,fontFace:F,fontSize:10,bold:true,align:'center',color:INK})})}}
   // 12-13. Issues
   {const s=base('Issues');const op=S.punch.filter(p=>p.status!=='Closed');const k=(S.notes||{})[w+'-k'];
     const rows=op.map((p,i)=>[i+1,{text:p.desc||'',options:{align:'left'}},p.cat||'',p.area||'',p.status||'',{text:'PIC '+(p.pic||'-')+(p.due?' \u00b7 target '+fds(dn(p.due)):''),options:{align:'left'}},(p.before||p.beforeUrl)?'See next slide':'-']);
+    {const LG=w===M.cur?lagInfo(M,S):null;if(LG)LG.items.slice(0,5).forEach(x=>rows.push([rows.length+1,{text:'Keterlambatan: '+x.item+' \u2014 aktual '+pct(x.act,0)+' vs rencana '+pct(x.plan,0),options:{align:'left'}},x.group||'','','Open','','-']))}
     if(k)rows.push([rows.length+1,{text:k,options:{align:'left'}},'','','Open','','-']);
     while(rows.length<3)rows.push([rows.length+1,'','','','','','']);
     s.addTable([hdr(['No','Challenges or issues','Scope','Work Area','Status','Remarks','Documentation']),...rows.map(r=>r.map(c=>typeof c==='object'?c:{text:String(c)}))],tblOpt({x:.35,y:1.0,w:12.63,colW:[.5,4.0,1.3,1.6,1.1,2.6,1.53],fontSize:10,rowH:Math.min(1.2,5.6/(rows.length+1)),align:'center'}));
@@ -774,14 +802,7 @@ async function makePpt(w){await loadPptx();const M=model(),I=M.I,D=weekData(M,w)
     s.addText('Thank you',{x:3.5,y:4.5,w:6.3,h:.6,fontFace:F,fontSize:22,bold:true,align:'center',color:G})}
   const name=fname('Weekly Update '+(I.code||'')+' W'+String(w).padStart(2,'0')+' ('+(D.s!=null?fds(D.s).replace(/\//g,'-')+' sd '+fds(D.e).replace(/\//g,'-'):'')+').pptx');
   return {P,name}}
-$('btnPpt').onclick=async()=>{const I=S.info,b=$('btnPpt');b.disabled=true;$('printMsg').textContent='Membuat PPT Weekly Update W'+wrW+'…';
-  try{const {P,name}=await makePpt(wrW);const b64=await P.write({outputType:'base64'});
-    let msg='PPT dibuat: '+name;
-    if(I.dbWeekly&&dbOn()){$('printMsg').textContent='Menyimpan PPT ke folder Weekly Report…';
-      const p=await call(GD,'create_file',{title:name,parentId:I.dbWeekly,contentMimeType:'application/vnd.openxmlformats-officedocument.presentationml.presentation',base64Content:b64,disableConversionToGoogleType:true});
-      const x=(p&&p.id)?p:(p&&p.content)||{};msg='Tersimpan di folder Weekly Report: '+name+(x.viewUrl?' ✓':'');if(x.viewUrl){$('pptLink').href=x.viewUrl;$('pptLink').hidden=false}}
-    try{const a=document.createElement('a');a.href='data:application/vnd.openxmlformats-officedocument.presentationml.presentation;base64,'+b64;a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
-    $('printMsg').textContent=msg}catch(e){$('printMsg').textContent='Gagal membuat PPT: '+((e&&e.message)||errTxt(e))}finally{b.disabled=false}};
+$('btnPpt').onclick=()=>pptGo(wrW,'printMsg','btnPpt');
 
 // ================= FORM ORDER (Form Permintaan Barang/Jasa BEL-MCD-FRM01A) =================
 // Libur nasional (tanggal merah) SKB 3 Menteri 2026 & 2027 — dilewati saat menghitung lead time
@@ -1036,13 +1057,13 @@ $('npOk').onclick=async()=>{const dev=$('npDev').value,nm=$('npName').value.trim
 let MCP=null,syncT=null,syncing=false,syncQ=false,lastPull=0,retryN=0;
 const APPROWS=60,SH='Google Sheets',GD='Google Drive',CAP={proc:15,work:35,weeks:52,punch:300,kas:200};
 const dbOn=()=>!!(MCP&&S&&S.info&&S.info.dbSheet&&!S.sample);
-function setSync(t,cls){if(cls==='ok')snap();const h=$('hSync');h.hidden=!dbOn();h.textContent=t;h.title=t;h.className='pill sync '+(cls||'');$('dbMsg').textContent=t}
+function setSync(t,cls){if(cls==='ok'){NET_OFF=false;LASTERR=''}setTimeout(offUpd,0);if(cls==='ok')snap();const h=$('hSync');h.hidden=!dbOn();h.textContent=t;h.title=t;h.className='pill sync '+(cls||'');$('dbMsg').textContent=t}
 function dirty(){if(!S)return;S.updatedAt=Date.now();if(!PEND){PEND=true;try{localStorage.setItem(BKEY,JSON.stringify({id:S.id,s:COMMIT}))}catch(e){}}clearTimeout(syncT);bar();if(dbOn())setSync('Belum disimpan — tekan Simpan','')}
 var PEND=false,COMMIT=null,BKEY=KEY+'-belum-simpan';
 function bar(){const b=$('saveBar');if(b)b.hidden=!PEND;if(typeof rActUpd==='function')rActUpd()}
 function snap(){if(!PEND&&S)COMMIT=JSON.stringify(S)}
 (()=>{try{const b=JSON.parse(localStorage.getItem(BKEY)||'null');if(b&&b.id===S.id&&b.s){PEND=true;COMMIT=b.s}else localStorage.removeItem(BKEY)}catch(e){}if(!COMMIT)COMMIT=JSON.stringify(S);document.readyState==='loading'?addEventListener('DOMContentLoaded',bar):bar()})();
-function commit(){PEND=false;try{localStorage.removeItem(BKEY)}catch(e){}save();snap();bar();if(dbOn()){clearTimeout(syncT);pushDB()}else setSync('Tersimpan di perangkat · '+jam(),'ok')}
+function commit(){if(PEND){logCommit();setTimeout(()=>{try{renderLog();renderSemua();offUpd()}catch(e){}},0)}PEND=false;try{localStorage.removeItem(BKEY)}catch(e){}save();snap();bar();if(dbOn()){clearTimeout(syncT);pushDB()}else setSync('Tersimpan di perangkat · '+jam(),'ok')}
 function carry(o){o.syncedRev=S.syncedRev;o.cpSnap=S.cpSnap;o.info=o.info||{};['dbDayF','dbItemF'].forEach(k=>{if(S.info[k])o.info[k]=S.info[k]});
   ['punch','kas','dok','fo'].forEach(k=>(o[k]||[]).forEach((x,i)=>{const y=(S[k]||[])[i];if(!y)return;Object.keys(y).forEach(f=>{if(/(Url|sheetId)$/.test(f)&&y[f]&&!x[f]){x[f]=y[f];const b=f.replace(/Url$/,'');if(b!==f&&x[b]&&y[b]&&x[b].length>y[b].length)x[b]=y[b]}})}))}
 function discard(force){if(!PEND)return;if(!force&&!confirm('Batalkan semua perubahan yang belum disimpan?\nIsian akan kembali seperti terakhir disimpan.'))return;
@@ -1050,7 +1071,7 @@ function discard(force){if(!PEND)return;if(!force&&!confirm('Batalkan semua peru
 const errTxt=e=>{const c=e&&e.code;if(e&&e.own)return 'Ditolak: '+e.message;return c==='needs_reauth'?'Koneksi Google perlu disambung ulang (claude.ai → Settings → Connectors).':
   (c==='server_not_connected'||c==='selection_required'||c==='server_not_found')?'Google Sheets / Google Drive belum tersambung di akun Claude ini.':
   (c==='not_in_manifest'||c==='blocked_by_policy')?'Akses Google untuk aplikasi ini belum diizinkan.':
-  c==='approval_required'?'Perlu izin akses Google — tekan “Simpan ke Drive sekarang”.':c==='server_unavailable'?'Google sedang tidak merespons — data aman di perangkat, coba lagi nanti.':
+  c==='approval_required'?'Perlu izin akses Google — tekan “Simpan ke Drive sekarang”.':c==='server_unavailable'?((!netOn()||/internet/i.test(String(e&&e.message)))?'Offline — data aman di HP, dikirim otomatis saat ada sinyal':'Google sedang tidak merespons — data aman di perangkat, coba lagi nanti.'):
   c==='held_export'?((e.message)||'Koneksi Google tidak tersedia di tampilan ini.'):c==='pin'?'PIN salah — tekan “Simpan ke Drive sekarang” untuk mencoba lagi.':'Gagal sinkron ke Drive: '+String((e&&e.message)||c||'error').slice(0,120)};
 const call=(srv,tool,input)=>MCP.callTool(srv,tool,input,{cache:false}).then(r=>r.payload);
 const vals=p=>(p&&(p.values||(p.content&&p.content.values)))||[];
@@ -1142,7 +1163,7 @@ async function uploadPhotos(){const I=S.info,code=(I.code||'PRJ');let n=0;
     if(needItem&&!d.fotoItemUrl){const f=await itemFolder(d.item);if(f){const u=await upPhoto(data,f,nm);S.dok.forEach(o=>{if(o.foto===data&&!o.fotoItemUrl)o.fotoItemUrl=u});n++;save()}}
     if(!d.fotoUrl){const f=await dayFolder(d.date||ds(todayN()));if(f){await setUp(data,'foto','fotoUrl',await upPhoto(data,f,nm));n++}}}
   return n}
-async function pushDB(merged){if(!dbOn())return;if(PEND){setSync('Belum disimpan — tekan Simpan','');return}if(syncing){syncQ=true;return}syncing=true;clearTimeout(syncT);const sid=S.info.dbSheet,pid=S.id;const same=()=>{if(S.id!==pid||S.info.dbSheet!==sid)throw {message:'proyek berganti saat menyimpan — dibatalkan',code:'pin'}};
+async function pushDB(merged){if(!dbOn())return;if(!netOn()){NET_OFF=true;setSync('Offline · tersimpan di HP, terkirim otomatis saat ada sinyal','off');return}if(PEND){setSync('Belum disimpan — tekan Simpan','');return}if(syncing){syncQ=true;return}syncing=true;clearTimeout(syncT);const sid=S.info.dbSheet,pid=S.id;const same=()=>{if(S.id!==pid||S.info.dbSheet!==sid)throw {message:'proyek berganti saat menyimpan — dibatalkan',code:'pin'}};
   try{if(!merged){setSync('Mengecek data di Drive…','');const R=await remoteState(sid);if(R&&R.o&&R.o.info&&R.o.info.pkey&&R.o.info.pkey!==S.info.pkey)throw {message:'file S-Curve ini milik proyek lain ("'+(R.o.info.name||'?')+'") — penyimpanan dibatalkan, data di Drive aman',code:'pin',own:1};if(R&&R.rrev>(S.syncedRev||0)&&R.rrev!==S.updatedAt)mergeRemote(R.o,R.rrev);else if(R)keepLists(R.o)}
     same();try{await sheetProcDates(sid)}catch(e){console.warn('tanggal pengadaan dari sheet',e)}
     same();try{await sheetCPActual(sid)}catch(e){console.warn('volume actual dari sheet',e)}
@@ -1155,7 +1176,7 @@ async function pushDB(merged){if(!dbOn())return;if(PEND){setSync('Belum disimpan
       if(done&&imgs&&imgs.length){try{await call('GAS','punch_images',{spreadsheetId:S.info.dbPunch||sid,items:imgs})}catch(e){console.warn('foto punch list',e)}}}
     if(!done)for(const o of ops)await call(SH,o.tool,o.input);
     S.syncedRev=rev;S.cpSnap=S.work.map(cpSig);retryN=0;save();renderDok();setSync('Tersimpan di S-Curve Drive · '+jam()+(nf?' · '+nf+' foto diunggah':'')+(warn.length?' · melebihi kapasitas: '+warn.join(', '):''),warn.length?'err':'ok')}
-  catch(e){const left=S.syncedRev!==S.updatedAt;retryN=Math.min(retryN+1,5);setSync(errTxt(e)+(left&&e.code!=='pin'?' · coba lagi otomatis…':''),'err');
+  catch(e){LASTERR=(e&&e.code)||'';NET_OFF=LASTERR==='server_unavailable'||!netOn();const left=S.syncedRev!==S.updatedAt;retryN=Math.min(retryN+1,5);setSync(errTxt(e)+(left&&e.code!=='pin'?' · coba lagi otomatis…':''),'err');
     if(left&&e.code!=='pin'){clearTimeout(syncT);syncT=setTimeout(()=>pushDB(),[0,15,30,60,120,300][retryN]*1000)}}
   finally{syncing=false;if(syncQ){syncQ=false;pushDB()}}}
 function mergeRemote(o,rrev){fix(o);const L=S,keepInfo=Object.assign({},L.info);
@@ -1163,7 +1184,7 @@ function mergeRemote(o,rrev){fix(o);const L=S,keepInfo=Object.assign({},L.info);
     if(l.real&&Object.keys(l.real).length)w.real=Object.assign({},w.real||{},l.real);if(l.mp!=null&&l.mp!=='')w.mp=l.mp});
   const bp=new Map(L.proc.map(p=>[p.item,p]));o.proc.forEach(p=>{const l=bp.get(p.item);if(!l)return;['po','dp','rd','os','note','vendor'].forEach(k=>{if(l[k])p[k]=l[k]})});
   const ml=(a,b)=>{a=a||[];b=b||[];return a.length>=b.length?a.slice():a.concat(b.slice(a.length))};
-  o.punch=ml(L.punch,o.punch);o.kas=ml(L.kas,o.kas);o.dok=ml(L.dok,o.dok);o.daily=Object.assign({},o.daily||{},L.daily||{});o.notes=Object.assign({},o.notes||{},L.notes||{});
+  o.log=mergeLog(L.log,o.log);o.wr=Object.assign({},o.wr||{},L.wr||{});o.punch=ml(L.punch,o.punch);o.kas=ml(L.kas,o.kas);o.dok=ml(L.dok,o.dok);o.daily=Object.assign({},o.daily||{},L.daily||{});o.notes=Object.assign({},o.notes||{},L.notes||{});
   o.info=Object.assign({},o.info);Object.keys(keepInfo).filter(k=>/^db|^logo$/.test(k)).forEach(k=>{if(!o.info[k])o.info[k]=keepInfo[k]});
   if(L.info.dbItemF)o.info.dbItemF=Object.assign({},L.info.dbItemF,o.info.dbItemF||{});if(L.info.dbDayF)o.info.dbDayF=Object.assign({},L.info.dbDayF,o.info.dbDayF||{});
   o.id=L.id;o.syncedRev=rrev;o.updatedAt=Date.now();DB.projects[DB.cur]=o;S=o;rW=wrW=null;save();renderAll()}
@@ -1201,10 +1222,11 @@ async function sheetCPActual(sid){const L=S.info.ssb||window.PR_SSB;if(!L||!(L.v
 function keepLists(o){if(!o)return;let n=0;const del=S.delOk||{};
   ['punch','kas','dok','fo'].forEach(k=>{const a=S[k]||[],b=o[k]||[];if(b.length>a.length&&!(del[k]>(S.syncedRev||0))){S[k]=a.concat(b.slice(a.length));n+=b.length-a.length}});
   Object.keys(o.daily||{}).forEach(d=>{if(!(S.daily||{})[d]){S.daily=S.daily||{};S.daily[d]=o.daily[d];n++}});
+  {const lg=mergeLog(S.log,o.log);if(lg.length!==(S.log||[]).length){S.log=lg;n++}if(o.wr)S.wr=Object.assign({},o.wr,S.wr||{})}
   if(n){save();renderAll();console.warn('keepLists: '+n+' data dari Drive dipertahankan')}return n}
 async function remoteState(sid){const v=vals(await call(SH,'get_values',{spreadsheetId:sid,range:'_app!A1:B'+APPROWS})).filter(r=>r&&r[0]);
   if(!v.length||!v[0][0])return null;return {rrev:+(v[0][1]||0),o:JSON.parse(v.map(r=>r[0]||'').join(''))}}
-async function pullDB(force){if(!dbOn()||syncing)return;if(PEND){setSync('Belum disimpan — tekan Simpan / Batal dulu','');return}lastPull=Date.now();const sid=S.info.dbSheet,pid=S.id;syncing=true;let vv;
+async function pullDB(force){if(!dbOn()||syncing)return;if(!netOn()){setSync(unsynced()?'Offline · menunggu sinyal untuk mengirim ke Drive':'Offline · menampilkan data tersimpan di HP','off');return}if(PEND){setSync('Belum disimpan — tekan Simpan / Batal dulu','');return}lastPull=Date.now();const sid=S.info.dbSheet,pid=S.id;syncing=true;let vv;
   try{setSync('Mengecek data di Drive…','');vv=await call(SH,'get_values',{spreadsheetId:sid,range:'_app!A1:B'+APPROWS})}catch(e){syncing=false;setSync(errTxt(e),'err');return}finally{syncing=false}
   if(S.id!==pid||S.info.dbSheet!==sid)return; // proyek sudah diganti — hasil diabaikan
   try{const v=vals(vv).filter(r=>r&&r[0]);
@@ -1216,7 +1238,7 @@ async function pullDB(force){if(!dbOn()||syncing)return;if(PEND){setSync('Belum 
       S.punch.forEach(p=>{K(p,'beforeUrl','before');K(p,'afterUrl','after')});S.kas.forEach(k=>K(k,'fotoUrl','foto'));S.dok.forEach(d=>K(d,'fotoUrl','foto'));
       fix(o);o.id=S.id;o.updatedAt=rrev;o.syncedRev=rrev;o.info=Object.assign({},o.info);Object.keys(S.info).filter(k=>/^db|^logo$/.test(k)).forEach(k=>{if(!o.info[k])o.info[k]=S.info[k]});
       const B=(x,u,d)=>{if(!x[d]&&keep[x[u]])x[d]=keep[x[u]]};o.punch.forEach(p=>{B(p,'beforeUrl','before');B(p,'afterUrl','after')});o.kas.forEach(k=>B(k,'fotoUrl','foto'));o.dok.forEach(d=>B(d,'fotoUrl','foto'));
-      DB.projects[DB.cur]=o;S=o;rW=wrW=null;save();renderAll();setSync('Data terbaru dari Drive dimuat · '+jam(),'ok')}
+      o.log=mergeLog(o.log,S.log);DB.projects[DB.cur]=o;S=o;rW=wrW=null;save();renderAll();setSync('Data terbaru dari Drive dimuat · '+jam(),'ok')}
     else if(lrev>rrev||unsynced())pushDB();else setSync('Sinkron dengan S-Curve Drive · '+jam(),'ok')}
   catch(e){setSync(errTxt(e),'err')}}
 function renderDB(){const I=S.info,F=[['dbSheet','ID file S-Curve (Google Sheet)'],['dbKas','ID file Kas Lapangan (Google Sheet)'],['dbDaily','ID file Daily Report (Google Sheet)'],['dbPunch','ID file Punch List (Google Sheet)'],['dbMP','ID file Manpower Plan (Google Sheet)'],['dbMH','ID file Perhitungan Manhours (Google Sheet)'],['dbWeekly','ID folder Weekly Report'],['dbFO','ID folder Form Order'],['dbFOT','ID template Form Order (Google Sheet)'],['dbDay','ID folder Dokumentasi Harian'],['dbItem','ID folder Dokumentasi per Item'],['dbNota','ID folder foto nota'],['dbPunchB','ID folder punch BEFORE'],['dbPunchA','ID folder punch AFTER']];
@@ -1270,7 +1292,7 @@ const WEB=(!GAS&&!(window.claude&&typeof window.claude.use==='function')&&/^http
 (async()=>{try{MCP=GAS||WEB||((window.claude&&typeof window.claude.use==='function')?await window.claude.use('mcp'):null)}catch(e){MCP=null}renderDB();if(dbOn())pullDB()})();
 
 $('nav').innerHTML=TABS.map(t=>`<a href="#${t[0]}" data-t="${t[0]}" class="${TMAIN.includes(t[0])?'':'sec'}">${t[1]}</a>`).join('')+'<button type="button" id="mBtn" aria-label="Semua menu">☰ Semua menu</button>';
-{const TL=Object.fromEntries(TABS),G=[['Isi dari lapangan',['harian','dokumentasi','punch-list','kas','form-order','realisasi']],['Pantau & laporan',['ringkasan','kurva-s','laporan']],['Data S-Curve (sama dengan sheet)',['pekerjaan','pengadaan','bobot']],['Pengaturan',['proyek','data','kalkulator']]];
+{const TL=Object.fromEntries(TABS),G=[['Isi dari lapangan',['harian','dokumentasi','punch-list','kas','form-order','realisasi']],['Pantau & laporan',['ringkasan','semua','kurva-s','laporan','riwayat']],['Data S-Curve (sama dengan sheet)',['pekerjaan','pengadaan','bobot']],['Pengaturan',['proyek','data','kalkulator']]];
   const m=document.createElement('div');m.id='mDlg';m.innerHTML='<div class="box">'+G.map(([h,ids])=>'<h4>'+h+'</h4><div class="g">'+ids.filter(i=>TL[i]).map(i=>`<a href="#${i}" data-t="${i}"><span>${TL[i]}</span><small>${TDESC[i]||''}</small></a>`).join('')+'</div>').join('')+'</div>';document.body.appendChild(m);
   $('mBtn').onclick=()=>{m.querySelectorAll('a').forEach(a=>a.classList.toggle('on',a.dataset.t===(location.hash||'#ringkasan').slice(1)));m.classList.add('on')};
   m.onclick=e=>{if(e.target===m||e.target.closest('a'))m.classList.remove('on')}}
@@ -1280,6 +1302,153 @@ function route(){const h=location.hash.slice(1);const id=TABS.some(t=>t[0]===h)?
   const a=document.querySelector('header nav a.on');if(a)a.parentElement.scrollLeft=Math.max(0,a.offsetLeft-40);setTimeout(()=>window.scrollTo(0,0),0);requestAnimationFrame(()=>drawCharts())}
 addEventListener('hashchange',route);
 const ro=new ResizeObserver(()=>drawCharts());ro.observe($('chart1'));ro.observe($('chart2'));
+// ===== v36: mode offline, peringatan keterlambatan, weekly report sekali klik, semua proyek, riwayat perubahan =====
+var NET_OFF=false,LASTERR='',LAGT=null,LAGX='',PPTPH={},LOGMAX=800;
+function netOn(){return navigator.onLine!==false}
+function unsyncedP(p){return !!(p&&p.info&&p.info.dbSheet&&!p.sample&&p.updatedAt&&p.syncedRev!==p.updatedAt)}
+function pendPh(p){let n=0;[[p.punch,'before','beforeUrl'],[p.punch,'after','afterUrl'],[p.kas,'foto','fotoUrl'],[p.dok,'foto','fotoUrl']].forEach(([L,d,u])=>(L||[]).forEach(o=>{if(/^data:/.test(o[d]||'')&&!o[u])n++}));return n}
+function pendCh(p){return (p.log||[]).filter(l=>l.t>(p.syncedRev||0)).length}
+function fdt(t){const d=new Date(t);return d.toLocaleDateString('id-ID',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}
+function offUpd(){const b=document.getElementById('offBar');if(!b||!S||!DB)return;const on=netOn(),un=dbOn()&&unsynced(),ph=un?pendPh(S):0,ch=un?Math.max(1,pendCh(S)):0;
+  const what=un?ch+' perubahan'+(ph?' & '+ph+' foto':''):'';let h='';
+  if(!on)h='📴 <b>Offline</b> — isian &amp; foto tetap tersimpan di HP ini'+(un?' ('+what+' menunggu)':'')+'. Otomatis terkirim ke Drive begitu ada sinyal.';
+  else if(un&&NET_OFF)h='⏳ '+what+' menunggu dikirim ke Drive — dicoba lagi otomatis. <button type="button" id="offGo">Kirim sekarang</button>';
+  const oth=DB.projects.filter(p=>p!==S&&unsyncedP(p));
+  if(oth.length)h+=(h?'<br>':'')+'● Belum terkirim ke Drive: '+oth.map(p=>`<a href="#" data-sw="${DB.projects.indexOf(p)}">${esc(p.info.name||'Proyek')}</a>`).join(', ')+' — buka proyeknya saat online, otomatis terkirim.';
+  b.innerHTML=h;b.hidden=!h;b.className=on?'warn':'off'}
+addEventListener('offline',()=>{NET_OFF=true;if(dbOn())setSync('Offline · tersimpan di HP, terkirim otomatis saat ada sinyal','off');offUpd()});
+addEventListener('online',()=>{NET_OFF=false;offUpd();if(dbOn()&&!unsynced()&&!syncing&&!PEND)pullDB()});
+setInterval(()=>{if(netOn()&&dbOn()&&unsynced()&&!syncing&&!PEND&&LASTERR!=='pin')pushDB()},90000);
+
+// ---- peringatan keterlambatan vs S-Curve ----
+function lagTh(p){const v=parseFloat(String(((p||S).info||{}).lagTh??'').replace(',','.'));return (isFinite(v)&&v>0?v:5)/100}
+function lagInfo(M,p){if(!M||!M.cur)return null;const th=lagTh(p),gap=(M.pc||0)-(M.ac||0);
+  const items=M.work.filter(w=>w.act<1&&w.plan-w.act>th).sort((a,b)=>(b.plan-b.act)-(a.plan-a.act));return {th,gap,late:gap>th+1e-9,items}}
+function lagUpd(M){const b=document.getElementById('lagBar');if(!b)return;const L=lagInfo(M,S);if(!L||!L.late||S.sample||LAGX===S.id+'|'+M.cur){b.hidden=true;return}
+  const nb=('Notification' in window)&&Notification.permission==='default';
+  b.innerHTML=`<b>⚠ Progres W${M.cur} tertinggal ${pct(L.gap,1)} dari rencana S-Curve</b> — aktual ${pct(M.ac,1)} vs rencana ${pct(M.pc,1)} (batas peringatan ${pct(L.th,0)}).`+
+    (L.items.length?' Paling tertinggal: '+L.items.slice(0,3).map(w=>esc(w.item)+' ('+pct(w.act,0)+' vs '+pct(w.plan,0)+')').join(', ')+'.':'')+
+    ` <a href="#ringkasan">Lihat detail</a>${nb?' <button type="button" id="lagN">🔔 Aktifkan notifikasi</button>':''} <button type="button" id="lagX" aria-label="Tutup peringatan">✕</button>`;b.hidden=false}
+function attnLag(M){const a=document.getElementById('attn'),L=lagInfo(M,S);if(!a||!L||S.sample)return;
+  const h=`<div class="li" style="border:0;padding-bottom:0"><b class="${L.items.length?'red':'grn'}">Tertinggal &gt; ${pct(L.th,0)} dari rencana (${L.items.length})</b></div>`+
+    (L.items.length?L.items.slice(0,8).map(w=>`<div class="li"><span>${esc(w.item)}</span><span class="st Terlambat">!</span><span class="muted" style="grid-column:1/-1;font-size:14px">Aktual ${pct(w.act,0)} vs rencana ${pct(w.plan,0)} · selisih ${pct(w.plan-w.act,0)}</span></div>`).join(''):'<p class="muted" style="margin:4px 0 10px">Tidak ada.</p>');
+  a.insertAdjacentHTML('afterbegin',h)}
+async function lagNotify(){if(!('Notification' in window)||Notification.permission!=='granted'||!DB)return;let seen={};try{seen=JSON.parse(localStorage.getItem('pr-lagn')||'{}')}catch(e){}
+  const s0=S,msgs=[];DB.projects.forEach(p=>{if(p.sample)return;S=p;try{const M=model(),L=lagInfo(M,p);if(L&&L.late){const k=p.id+'|'+M.cur,lv=Math.floor(L.gap*100);if(seen[k]!=null&&seen[k]>=lv)return;seen[k]=lv;
+      msgs.push([p.info.name||'Proyek',`W${M.cur}: tertinggal ${pct(L.gap,1)} dari rencana (aktual ${pct(M.ac,1)} vs ${pct(M.pc,1)})`+(L.items[0]?' · terbesar: '+L.items[0].item:'')])}}catch(e){}finally{S=s0}});
+  try{localStorage.setItem('pr-lagn',JSON.stringify(seen))}catch(e){}
+  for(const [t,body] of msgs){const o={body,icon:'icon-192.png',tag:'lag-'+t};let ok=false;
+    try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r&&r.showNotification){await r.showNotification('⚠ '+t+' terlambat',o);ok=true}}catch(e){}
+    if(!ok)try{new Notification('⚠ '+t+' terlambat',o)}catch(e){}}}
+
+// ---- weekly report sekali klik ----
+async function pptPrep(){PPTPH={};for(const d of (S.dok||[]))if(d.fid){const v=await idbGet(d.fid);if(v&&/^data:image/.test(v))PPTPH[d.fid]=v}}
+async function pptGo(w,mid,bid){const I=S.info,btn=$(bid),out=t=>{const m=$(mid);if(m)m.textContent=t};if(!w){out('Minggu belum dimulai.');return}if(btn)btn.disabled=true;out('Membuat PPT Weekly Update W'+w+'… (mengumpulkan progres, foto, punch list)');
+  try{await pptPrep();const {P,name}=await makePpt(w);const b64=await P.write({outputType:'base64'});let msg='PPT dibuat & diunduh: '+name,url='';
+    if(I.dbWeekly&&dbOn()&&netOn()){out('Menyimpan PPT ke folder Weekly Report…');
+      try{const p=await call(GD,'create_file',{title:name,parentId:I.dbWeekly,contentMimeType:'application/vnd.openxmlformats-officedocument.presentationml.presentation',base64Content:b64,disableConversionToGoogleType:true});
+        const x=(p&&p.id)?p:(p&&p.content)||{};url=x.viewUrl||'';msg='Tersimpan di folder Weekly Report & diunduh: '+name}catch(e){msg='PPT diunduh: '+name+' · belum tersimpan ke Drive ('+errTxt(e)+')'}}
+    else if(I.dbWeekly&&dbOn())msg='PPT diunduh: '+name+' · sedang offline — tekan tombol ini lagi saat online untuk menyimpan ke Drive';
+    try{const a=document.createElement('a');a.href='data:application/vnd.openxmlformats-officedocument.presentationml.presentation;base64,'+b64;a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
+    if(url){$('pptLink').href=url;$('pptLink').hidden=false}
+    S.wr=S.wr||{};S.wr[w]={t:Date.now(),by:userName(false),url,name};
+    if(!PEND){S.updatedAt=S.wr[w].t;pushLog(['Weekly Report W'+w+' dibuat'+(url?' & disimpan ke Drive':'')]);save();snap();if(dbOn())pushDB()}else save();
+    renderAll();out(msg)}catch(e){out('Gagal membuat PPT: '+((e&&e.message)||errTxt(e)))}finally{const b=$(bid);if(b)b.disabled=false}}
+function wrCard(M){const c=document.getElementById('wrCard');if(!c||!S)return;const w=M.cur;if(!w||S.sample){c.hidden=true;return}c.hidden=false;
+  const r=(S.wr||{})[w],dow=new Date().getDay(),due=!r&&(dow===5||dow===6||dow===0),keep=$('wrMsg')?$('wrMsg').textContent:'';
+  c.className='card wrc'+(due?' due':'');
+  c.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div style="flex:1 1 260px"><h3 style="margin:0">📊 Weekly Report W${w}</h3><p class="muted" style="margin:4px 0 0">`+
+    (r?'Sudah dibuat '+fdt(r.t)+(r.by?' oleh '+esc(r.by):'')+(r.url?` · <a href="${esc(r.url)}" target="_blank" rel="noopener">Buka di Drive ↗</a>`:''):(due?'<b class="red">Belum dibuat minggu ini.</b> ':'')+'Sekali klik: PPT berisi progres, S-Curve, foto, punch list &amp; HSE minggu ini, langsung disimpan ke folder Weekly Report.')+
+    `</p><p class="muted" id="wrMsg" style="margin:4px 0 0">${esc(keep)}</p></div><button class="pri" type="button" id="wrGo">${r?'Buat ulang':'Buat Weekly Report'} W${w}</button></div>`}
+
+// ---- dashboard semua proyek ----
+function projStat(p){const s0=S;S=p;try{const M=model(),L=lagInfo(M,p),K=p.kas||[],tin=K.reduce((a,k)=>a+(+k.in||0),0),tout=K.reduce((a,k)=>a+(+k.out||0),0);
+  return {M,L,sal:tin-tout,out:tout,pOpen:(p.punch||[]).filter(x=>x.status!=='Closed').length,pOver:(p.punch||[]).filter(isOver).length,nota:K.filter(noNota).length,wr:M.cur&&(p.wr||{})[M.cur]}}finally{S=s0}}
+function renderSemua(){const el=document.getElementById('allList');if(!el||!DB)return;const R=DB.projects.map((p,i)=>Object.assign({p,i},projStat(p))),real=R.filter(r=>!r.p.sample),run=real.filter(r=>r.M.cur);
+  const avg=run.length?run.reduce((a,r)=>a+(r.M.ac||0),0)/run.length:null,late=real.filter(r=>r.L&&r.L.late).length,un=real.filter(r=>unsyncedP(r.p)).length;
+  $('allKpi').innerHTML=[['Proyek',real.length],['Rata-rata progres',avg==null?'–':pct(avg,1)],['Terlambat',`<span class="${late?'red':''}">${late}</span>`],['Total saldo kas',rpk(real.reduce((a,r)=>a+r.sal,0))],['Punch list terbuka',real.reduce((a,r)=>a+r.pOpen,0)],['Belum terkirim',`<span class="${un?'red':''}">${un}</span>`]]
+    .map(k=>`<div class="card kpi" style="margin:0"><div class="l">${k[0]}</div><div class="v" style="font-size:22px">${k[1]}</div></div>`).join('');
+  el.innerHTML=R.map(r=>{const p=r.p,I=p.info||{},M=r.M,lt=r.L&&r.L.late,st=!M.cur?'Belum mulai':M.ac>=1-1e-6?'Selesai':lt?'Terlambat':'Sesuai jadwal';
+    return `<div class="card pcard${lt?' late':''}${r.i===DB.cur?' cur':''}"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><a href="#" data-sw="${r.i}" class="pname">${esc(I.name||'Proyek tanpa nama')}${p.sample?' (contoh)':''}</a><span class="st ${lt?'Terlambat':st==='Selesai'?'Selesai':'On'}">${st}</span></div>
+      <div class="muted" style="font-size:13px">${esc([I.code,I.kwp?num(I.kwp)+' kWp':'',I.loc].filter(Boolean).join(' · '))}${M.cur?' · W'+M.cur+(M.prjWeeks?' dari '+M.prjWeeks:''):''}</div>
+      <div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,(M.ac||0)*100)}%"></i></div>
+      <div class="muted" style="font-size:13px;margin-top:4px">Aktual <b>${pct(M.ac,1)}</b> · Rencana ${pct(M.pc,1)} · Deviasi <b class="${M.dev<0?'red':'grn'}">${pct(M.dev,1)}</b></div>
+      <div class="mini"><div>Saldo kas<b class="${r.sal<0?'red':''}">${rpk(r.sal)}</b></div><div>Punch terbuka<b>${r.pOpen}${r.pOver?` <span class="red">(${r.pOver} overdue)</span>`:''}</b></div><div>Weekly report<b>${!M.cur?'–':r.wr?'✓ W'+M.cur:'<span class="red">Belum</span>'}</b></div></div>
+      <div class="muted" style="font-size:12px;margin-top:8px">${p.updatedAt?'Data per '+fdt(p.updatedAt):''}${unsyncedP(p)?' · <span class="red">● belum terkirim ke Drive</span>':I.dbSheet&&!p.sample?' · ✓ tersinkron':''}${r.nota?' · '+r.nota+' nota belum ada':''}</div></div>`}).join('')||'<p class="muted">Belum ada proyek.</p>'}
+function keepPh(p,o){const keep={},K=(x,u,d)=>{if(x[u]&&x[d])keep[x[u]]=x[d]},B=(x,u,d)=>{if(!x[d]&&keep[x[u]])x[d]=keep[x[u]]};
+  (p.punch||[]).forEach(x=>{K(x,'beforeUrl','before');K(x,'afterUrl','after')});(p.kas||[]).forEach(x=>K(x,'fotoUrl','foto'));(p.dok||[]).forEach(x=>K(x,'fotoUrl','foto'));
+  (o.punch||[]).forEach(x=>{B(x,'beforeUrl','before');B(x,'afterUrl','after')});(o.kas||[]).forEach(x=>B(x,'fotoUrl','foto'));(o.dok||[]).forEach(x=>B(x,'fotoUrl','foto'))}
+async function pullAll(){const m=$('allMsg'),b=$('allPull');if(!MCP){m.textContent='Koneksi Drive belum aktif di tampilan ini — menampilkan data di perangkat ini.';return}
+  if(!netOn()){m.textContent='Offline — menampilkan data terakhir di perangkat ini.';return}if(PEND){m.textContent='Tekan Simpan atau Batal untuk isian yang belum disimpan dulu.';return}
+  b.disabled=true;let n=0,f=0;
+  try{for(let i=0;i<DB.projects.length;i++){const p=DB.projects[i];if(i===DB.cur||p.sample||!p.info||!p.info.dbSheet||unsyncedP(p))continue;m.textContent='Mengambil '+(p.info.name||'proyek')+' dari Drive…';
+      try{const R=await remoteState(p.info.dbSheet);if(!R||!R.o||!(R.rrev>(p.syncedRev||0)))continue;if(R.o.info&&R.o.info.pkey&&p.info.pkey&&R.o.info.pkey!==p.info.pkey)continue;if(DB.projects[i]!==p||PEND)continue;
+        const o=R.o;fix(o);keepPh(p,o);o.id=p.id;o.updatedAt=R.rrev;o.syncedRev=R.rrev;o.info=Object.assign({},o.info);Object.keys(p.info).filter(k=>/^db|^logo$/.test(k)).forEach(k=>{if(!o.info[k])o.info[k]=p.info[k]});
+        o.log=mergeLog(o.log,p.log);DB.projects[i]=o;n++;save()}catch(e){f++;console.warn('ambil proyek',e)}}
+    m.textContent='Mengambil proyek yang sedang dibuka…';if(!syncing)await pullDB();renderSemua();m.textContent='Selesai '+jam()+' · '+n+' proyek lain diperbarui dari Drive'+(f?' · '+f+' gagal':'')}
+  finally{b.disabled=false}}
+
+// ---- riwayat perubahan ----
+function userName(ask){let n='';try{n=localStorage.getItem('pr-user')||''}catch(e){}
+  if(!n&&ask){let asked=false;try{asked=localStorage.getItem('pr-user-ask')==='1';localStorage.setItem('pr-user-ask','1')}catch(e){}
+    if(!asked){n=((typeof prompt==='function'&&prompt('Nama Anda? (dicatat di Riwayat Perubahan setiap kali menyimpan)'))||'').trim();if(n)try{localStorage.setItem('pr-user',n)}catch(e){}}}return n}
+function mergeLog(a,b){const m=new Map();[...(a||[]),...(b||[])].forEach(x=>{if(x&&x.id&&!m.has(x.id))m.set(x.id,x)});return [...m.values()].sort((x,y)=>x.t-y.t).slice(-LOGMAX)}
+function pushLog(ch){if(!ch||!ch.length)return;S.log=S.log||[];S.log.push({id:uid(),t:S.updatedAt||Date.now(),by:userName(true)||'Tanpa nama',ch});if(S.log.length>LOGMAX)S.log=S.log.slice(-LOGMAX)}
+function chDesc(a,b){const o=[],v=x=>x==null||x===''?'–':String(x).length>60?String(x).slice(0,57)+'…':String(x),J=JSON.stringify;
+  const IL=Object.assign(Object.fromEntries(INFO.map(f=>[f[0],f[1].replace(/\s*\(.*\)$/,'')])),{wProc:'Bobot pengadaan',lagTh:'Batas peringatan terlambat (%)'});
+  const ai=a.info||{},bi=b.info||{};new Set([...Object.keys(ai),...Object.keys(bi)]).forEach(k=>{if(/^(db|ssb|pkey)/.test(k))return;if(J(ai[k])===J(bi[k]))return;
+    o.push(k==='logo'?'Data proyek · logo diganti':'Data proyek · '+(IL[k]||k)+': '+(k==='wProc'?pct(+ai[k]||0,0)+' → '+pct(+bi[k]||0,0):v(ai[k])+' → '+v(bi[k])))});
+  const am=new Map((a.work||[]).map(w=>[w.item,w]));
+  (b.work||[]).forEach(w=>{const x=am.get(w.item);if(!x){o.push('Pekerjaan · item baru: '+w.item);return}am.delete(w.item);
+    [...new Set([...Object.keys(x.real||{}),...Object.keys(w.real||{})])].sort((p,q)=>p-q).forEach(k=>{const p=+(x.real||{})[k]||0,q=+(w.real||{})[k]||0;if(p!==q)o.push('Realisasi W'+k+' · '+w.item+': '+num(p,3)+' → '+num(q,3)+(w.unit?' '+w.unit:''))});
+    [['vol','volume'],['value','nilai'],['s','mulai'],['f','selesai'],['unit','satuan'],['group','kelompok']].forEach(([k,l])=>{if(String(x[k]??'')!==String(w[k]??''))o.push('Pekerjaan · '+w.item+': '+l+' '+v(x[k])+' → '+v(w[k]))})});
+  am.forEach(w=>o.push('Pekerjaan · item dihapus: '+w.item));
+  const PL={po:'PO',dp:'DP',rd:'Ready',os:'On site',ps:'rencana mulai',pa:'rencana tiba',qty:'qty',value:'nilai',vendor:'vendor',brand:'merek',unit:'satuan',note:'catatan'};
+  const pm=new Map((a.proc||[]).map(p=>[p.item,p]));(b.proc||[]).forEach(p=>{const x=pm.get(p.item);if(!x){o.push('Pengadaan · item baru: '+p.item);return}pm.delete(p.item);
+    Object.keys(PL).forEach(k=>{if(String(x[k]??'')!==String(p[k]??''))o.push('Pengadaan · '+p.item+': '+PL[k]+' '+v(x[k])+' → '+v(p[k]))})});pm.forEach(p=>o.push('Pengadaan · item dihapus: '+p.item));
+  const strip=x=>J(x,(k,val)=>/Url$|sheetId$|^fid$/.test(k)?undefined:/^(before|after|foto)$/.test(k)?(val?'ada':''):val);
+  const lst=(k,lab,name,det)=>{const A=a[k]||[],B=b[k]||[],SA=A.map(strip),SB=B.map(strip),fa=A.map(()=>1),fb=B.map(()=>1),ix=new Map();
+    SA.forEach((s,i)=>{if(!ix.has(s))ix.set(s,[]);ix.get(s).push(i)});SB.forEach((s,j)=>{const L=ix.get(s);if(L&&L.length){fa[L.shift()]=0;fb[j]=0}});
+    let ra=A.map((_,i)=>i).filter(i=>fa[i]),rb=B.map((_,j)=>j).filter(j=>fb[j]);const pr=[];
+    ra=ra.filter(i=>{const j=rb.indexOf(i);if(j<0)return true;pr.push([i,i]);rb.splice(j,1);return false});if(A.length===B.length)while(ra.length&&rb.length)pr.push([ra.shift(),rb.shift()]);
+    pr.forEach(([i,j])=>{const d=det(A[i],B[j]);o.push(lab+' · '+name(B[j])+(d?': '+d:' diubah'))});
+    if(rb.length)o.push(lab+' · '+(rb.length>1?rb.length+' baru: ':'baru: ')+rb.slice(0,5).map(j=>name(B[j])).join('; ')+(rb.length>5?'; …':''));
+    if(ra.length)o.push(lab+' · dihapus: '+ra.slice(0,5).map(i=>name(A[i])).join('; ')+(ra.length>5?'; …':''))};
+  const fl=(x,y,F)=>F.filter(([k])=>String(x[k]??'')!==String(y[k]??'')).map(([k,l,f])=>f?f(x[k],y[k]):l+' '+v(x[k])+' → '+v(y[k])).join(', ');
+  const ph=l=>(x,y)=>!x&&y?'foto '+l+' ditambah':x&&!y?'foto '+l+' dihapus':'foto '+l+' diganti';
+  lst('punch','Punch list',p=>v(p.desc||p.area||'temuan'),(x,y)=>fl(x,y,[['status','status'],['pic','PIC'],['due','target'],['closed','tgl closed'],['cat','scope'],['area','area'],['before','',ph('before')],['after','',ph('after')]]));
+  lst('kas','Kas',k=>v((k.desc||'transaksi')+' '+rp(+k.out||+k.in||0)),(x,y)=>fl(x,y,[['date','tanggal'],['in','masuk',(p,q)=>'masuk '+rp(+p||0)+' → '+rp(+q||0)],['out','keluar',(p,q)=>'keluar '+rp(+p||0)+' → '+rp(+q||0)],['nota','no. nota'],['foto','',ph('nota')]]));
+  lst('dok','Foto dokumentasi',d=>v((d.item||'Umum')+(d.date?' '+fd(dn(d.date)):'')+(d.note?' – '+d.note:'')),(x,y)=>fl(x,y,[['note','keterangan'],['item','item'],['date','tanggal'],['foto','',ph('dokumentasi')]]));
+  lst('fo','Form order',f=>v(f.no||'form order'),()=>'');
+  const ad=a.daily||{},bd=b.daily||{};new Set([...Object.keys(ad),...Object.keys(bd)]).forEach(k=>{if(J(ad[k])===J(bd[k]))return;o.push('Laporan harian · '+(fd(dn(k))||k)+(!ad[k]?' diisi':!bd[k]?' dihapus':' diubah'))});
+  const an=a.notes||{},bn=b.notes||{};new Set([...Object.keys(an),...Object.keys(bn)]).forEach(k=>{if(J(an[k])!==J(bn[k]))o.push('Catatan laporan W'+String(k).replace(/-.*/,'')+' diubah')});
+  if(String(a.kasPagu??'')!==String(b.kasPagu??''))o.push('Kas · pagu '+v(a.kasPagu)+' → '+v(b.kasPagu));
+  if(J(a.ms)!==J(b.ms))o.push('Bobot milestone pengadaan diubah');if(J(a.calc)!==J(b.calc))o.push('Kalkulator diubah');
+  const skip=new Set(['info','work','proc','punch','kas','dok','fo','daily','notes','kasPagu','ms','calc','updatedAt','syncedRev','cpSnap','log','wr','id','sample','delOk']);
+  new Set([...Object.keys(a),...Object.keys(b)]).forEach(k=>{if(!skip.has(k)&&J(a[k])!==J(b[k]))o.push('Data '+k+' diubah')});
+  return o.length>40?o.slice(0,40).concat(['… dan '+(o.length-40)+' perubahan lain']):o}
+function logCommit(){try{if(!S||!COMMIT)return;pushLog(chDesc(JSON.parse(COMMIT),S))}catch(e){console.warn('riwayat',e)}}
+function renderLog(){const el=document.getElementById('logList');if(!el||!S)return;const L=(S.log||[]).slice().reverse(),sel=$('logBy'),cv=sel.value;
+  sel.innerHTML='<option value="">Semua orang</option>'+[...new Set(L.map(x=>x.by))].map(b=>`<option ${b===cv?'selected':''}>${esc(b)}</option>`).join('');
+  if(document.activeElement!==$('logName'))$('logName').value=userName(false);const q=($('logQ').value||'').trim().toLowerCase();
+  const F=L.filter(x=>(!cv||x.by===cv)&&(!q||String(x.by).toLowerCase().includes(q)||x.ch.some(c=>c.toLowerCase().includes(q))));let h='',ld='';
+  F.slice(0,300).forEach(x=>{const d=new Date(x.t),dk=d.toDateString(),pend=dbOn()&&x.t>(S.syncedRev||0);if(dk!==ld){h+=`<h4 class="logd">${d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</h4>`;ld=dk}
+    const C=q?x.ch.filter(c=>c.toLowerCase().includes(q)):x.ch;
+    h+=`<div class="card logi"><div class="row" style="justify-content:space-between"><b>👤 ${esc(x.by)}</b><span class="muted">${d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}${pend?' · <span class="red">● belum terkirim</span>':''}</span></div><ul>${(C.length?C:x.ch).map(c=>'<li>'+esc(c)+'</li>').join('')}</ul></div>`});
+  el.innerHTML=h||'<p class="muted">Belum ada riwayat. Setiap kali Anda menekan Simpan, perubahan dicatat di sini: siapa, apa, dan kapan.</p>'}
+
+function v36Render(M){[()=>lagUpd(M),()=>attnLag(M),()=>wrCard(M),renderSemua,renderLog,offUpd].forEach(f=>{try{f()}catch(e){console.warn('v36',e)}});clearTimeout(LAGT);LAGT=setTimeout(lagNotify,1500)}
+document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;const sw=t.closest('[data-sw]');
+  if(sw){e.preventDefault();const i=+sw.dataset.sw;if(i!==DB.cur)switchTo(i);else location.hash='ringkasan';return}
+  if(t.id==='offGo'){NET_OFF=false;LASTERR='';pushDB()}
+  else if(t.id==='lagX'){LAGX=S.id+'|'+model().cur;$('lagBar').hidden=true}
+  else if(t.id==='lagN'){try{Notification.requestPermission().then(()=>{renderAll();lagNotify()})}catch(e){}}
+  else if(t.id==='wrGo')pptGo(model().cur,'wrMsg','wrGo');
+  else if(t.id==='allPull')pullAll()});
+document.addEventListener('input',e=>{if(e.target.id==='logQ')renderLog()});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='logBy')renderLog();else if(t.id==='logName'){try{localStorage.setItem('pr-user',t.value.trim())}catch(_){}renderLog()}});
+addEventListener('hashchange',()=>{const h=location.hash;try{if(h==='#riwayat')renderLog();else if(h==='#semua')renderSemua()}catch(e){}});
+
 renderAll();route();restoreDraft();
 (async()=>{let ch=0;for(const [L,df,uf] of [[S.punch,'before','beforeUrl'],[S.punch,'after','afterUrl'],[S.kas,'foto','fotoUrl'],[S.dok,'foto','fotoUrl']])for(const o of L)if(o[uf]&&/^data:/.test(o[df]||'')&&o[df].length>60000){o[df]=await thumb(o[df]);ch++}if(ch)save()})();
 }
@@ -1387,7 +1556,7 @@ body:has(#saveBar:not([hidden])) main{padding-bottom:150px}
 <script>/* ProyekRapi — pilihan bahasa Indonesia / English (tampilan saja; data & sheet tetap) */
 (function(){
 var LK='pr-lang';var LANG='id';try{LANG=localStorage.getItem(LK)||'id'}catch(e){}
-var D={
+var D={"Semua Proyek":"All Projects","Riwayat Perubahan":"Change History","Semua proyek":"All projects","Riwayat perubahan":"Change history",
 "✎ Ada isian progres yang belum disimpan":"✎ Unsaved weekly progress entries","✎ Ada perubahan belum disimpan":"✎ Unsaved changes","Simpan progres mingguan?":"Save weekly progress?","Tetap di sini":"Stay here","Batalkan isian?":"Discard entries?","Semua isian yang belum disimpan akan kembali seperti terakhir disimpan.":"All unsaved entries will go back to the last saved state.","Kembali":"Back","Ya, batalkan":"Yes, discard","Ada isian progres mingguan yang belum disimpan. Pilih Simpan untuk mengirim ke Drive, atau Batal untuk membuang isian.":"There are unsaved weekly progress entries. Choose Save to send them to Drive, or Cancel to discard them.",
 "Hapus FO":"Delete order form","Unduh PPT Weekly Update":"Download Weekly Update PPT","Buka PPT di Drive ↗":"Open PPT in Drive ↗","Form Order":"Order Form","+ Form Order":"+ Order Form","Permintaan barang, lead time otomatis":"Goods request, automatic lead time","Form Order baru":"New order form","Ubah Form Order":"Edit order form","No Order":"Order No","Tanggal order":"Order date","Urgent / Tidak Urgent":"Urgent / Not urgent","Dari bagian":"From department","Peruntukan":"Purpose","Ambil dari Procurement":"Pick from Procurement","Nama barang":"Item name","Spek / ukuran / tipe":"Spec / size / type","Quantity":"Quantity","Unit":"Unit","Harga (Rp)":"Price (Rp)","No. PR":"PR No.","Keterangan":"Remarks","+ Barang":"+ Item","Simpan draft":"Save draft","Simpan & buat file di Drive":"Save & create file in Drive","Buka file FO ↗":"Open order form ↗","File di Drive":"File in Drive","Draft":"Draft","Ubah":"Edit","Hapus":"Delete","ID folder Form Order":"Order Form folder ID","ID template Form Order (Google Sheet)":"Order Form template ID (Google Sheet)","— ketik manual —":"— type manually —","Belum ada Form Order. Tekan “+ Form Order”.":"No order forms yet. Tap “+ Order Form”.",
 "Berhenti karena hujan (jam)":"Stopped due to rain (hours)","Beranda":"Home","Kurva S":"S-Curve","Laporan Harian":"Daily Report","Laporan Mingguan":"Weekly Report","Foto Dokumentasi":"Photo Documentation","Simpan & Sinkron":"Save & Sync","☰ Semua menu":"☰ All menus","Progres & yang perlu ditindaklanjuti":"Progress & follow-ups","Grafik rencana vs aktual":"Plan vs actual chart","Rekap mingguan, cetak PDF":"Weekly recap, print PDF","Pekerja, cuaca, progres hari ini":"Workers, weather, today's progress","Isi volume per minggu":"Enter volume per week","Foto lapangan + cap tanggal":"Site photos + date stamp","Temuan & perbaikan":"Findings & fixes","Pengeluaran & nota":"Expenses & receipts","Progres per item pekerjaan":"Progress per work item","Status PO sampai on site":"Status from PO to on site","Bobot & nilai pekerjaan":"Work weights & values","Info proyek & jadwal":"Project info & schedule","Hitung kapasitas & penghematan":"Capacity & savings calculator","Simpan ke Drive, cadangan data":"Save to Drive, data backup","Isi dari lapangan":"Field input","Pantau & laporan":"Monitor & report","Data S-Curve (sama dengan sheet)":"S-Curve data (same as sheet)","Pengaturan":"Settings","Sesuai jadwal":"On schedule","Perlu ditindaklanjuti":"Needs follow-up","Isi laporan harian":"Fill daily report","Tambah foto":"Add photo","Catat temuan":"Log finding","Catat kas":"Log cash","Target (rencana)":"Target (plan)","Tercapai (aktual)":"Achieved (actual)","Selisih":"Difference","Kecepatan kerja (SPI)":"Work pace (SPI)","Nilai pekerjaan selesai":"Value of work done","Yang seharusnya tercapai minggu ini":"What should be done by this week","Progres nyata di lapangan":"Real progress on site","Minus = di belakang jadwal":"Minus = behind schedule","1,00 = sesuai rencana · di bawah 1 = lambat":"1.00 = on plan · below 1 = slow","Progres aktual × nilai kontrak":"Actual progress × contract value","Target minggu ini":"This week's target","Jumlah pekerja":"Number of workers","Cuaca & jam kerja":"Weather & working hours","Progres hari ini":"Today's progress","— isi volume yang dikerjakan hari ini saja":"— enter only the volume done today","Rencana besok":"Tomorrow's plan","(otomatis dari jadwal)":"(automatic from schedule)","Catatan / kendala":"Notes / issues","Total orang":"Total people","Harian":"Daily","Foto":"Photos","Temuan":"Findings","Menu":"Menu","☾ Gelap":"☾ Dark","☀ Terang":"☀ Light","Kurangi":"Decrease","Tambah":"Increase","Ganti tema tampilan":"Change display theme","Contoh: hujan jam 13.00, material kabel belum datang":"Example: rain at 13.00, cable material not arrived yet","Isi laporan harian atau realisasi untuk mulai memantau progres.":"Fill the daily report or weekly actuals to start tracking progress.","Jadwal siap":"Schedule ready",
