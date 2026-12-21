@@ -477,7 +477,7 @@ function drInfo(M,d){const cs=Math.min(...S.work.map(w=>dn(w.s)).filter(x=>x!=nu
   return {cs,day,today:on(d),next:on(d+1)}}
 function renderDrFoto(){const el=$('drFoto');if(!el)return;$('drAddFoto').dataset.date=drD;
   const L=S.dok.map((d,i)=>({d,i})).filter(({d})=>d.date===drD).sort((a,b)=>(a.d.time||'').localeCompare(b.d.time||''));
-  const card=({d,i},y)=>`<div class="lp">${d.foto?`<img src="${esc(d.foto)}" alt="Foto ${esc(d.item||UMUM)}" data-edit="dok" data-ix="${i}">`:`<span class="ph0">${d.fotoUrl?'Foto di Drive ✓':'Belum ada foto'}</span>`}
+  const card=({d,i},y)=>`<div class="lp">${phImg(d,`alt="Foto ${esc(d.item||UMUM)}" data-edit="dok" data-ix="${i}"`)}
     <div>${esc(d.time||'')} · ${esc(d.item||UMUM)}</div><div class="${d.fotoUrl?'grn':'muted'}">${d.fotoUrl?'✓ Di Drive':'Belum ke Drive'}</div>
     <button data-lap="${i}">${y?'Keluarkan dari laporan':'Masukkan ke laporan'}</button></div>`;
   const ya=L.filter(x=>x.d.lap!=='Tidak'),no=L.filter(x=>x.d.lap==='Tidak');
@@ -533,8 +533,21 @@ $('btnSaveRep').onclick=async()=>{const I=S.info;if(!I.dbWeekly||!dbOn()){$('pri
   try{const nm=fname('Weekly Report W'+wrW+' ('+(W&&W.s!=null?fd(W.s)+' - '+fd(W.e):'')+') '+(I.code||'')+'.html');
     const p=await call(GD,'create_file',{title:nm,parentId:I.dbWeekly,contentMimeType:'text/html',base64Content:btoa(unescape(encodeURIComponent(html))),disableConversionToGoogleType:true});
     const x=(p&&p.id)?p:(p&&p.content)||{};$('printMsg').textContent='Tersimpan di folder Weekly Report: '+nm+(x.viewUrl?' ✓':'')}catch(e){$('printMsg').textContent='Gagal menyimpan: '+errTxt(e)}};
+const gidOf=u=>((/\/d\/([A-Za-z0-9_-]{20,})/.exec(u||'')||/[?&]id=([A-Za-z0-9_-]{20,})/.exec(u||'')||[])[1]||'');
+const PH={},phMiss={};let phBusy=false,phQ=new Set(),phTry=0;
+function phSrc(d){if(d.foto)return d.foto;const g=gidOf(d.fotoUrl);return g&&PH[g]||''}
+function phImg(d,attrs){const g=gidOf(d.fotoUrl),src=phSrc(d);if(src)return `<img src="${esc(src)}" ${attrs||''}>`;if(g&&!phMiss[g]){phQ.add(g);setTimeout(phLoad,50);return `<span class="ph0" data-gph="${g}">⏳ Memuat foto dari Drive…</span>`}return `<span class="ph0">${d.fotoUrl?'Foto di Drive ✓':'Belum ada foto'}</span>`}
+async function phLoad(){if(phBusy||!phQ.size)return;phBusy=true;let got=0;
+  try{const ids=[...phQ];phQ.clear();const need=[];
+    for(const g of ids){if(PH[g])continue;const v=await idbGet('u:'+g);if(v){PH[g]=await thumb(v);got++}else need.push(g)}
+    if(need.length&&dbOn()&&MCP){for(let i=0;i<need.length;i+=4){const part=need.slice(i,i+4);let r={};
+      try{r=await call('GAS','photos',{ids:part})||{}}catch(e){console.warn('foto Drive',e)}
+      for(const g of part){const v=r[g];if(v&&/^data:image/.test(v)){idbPut('u:'+g,v);PH[g]=await thumb(v);got++}else phMiss[g]=1}
+      if(got){renderDrFoto();renderDok()}}}
+    else if(need.length){phTry=(phTry||0)+1;if(phTry<40)setTimeout(()=>{need.forEach(g=>phQ.add(g));phLoad()},1500)}}
+  finally{phBusy=false;if(got){renderDrFoto();renderDok()}if(phQ.size)setTimeout(phLoad,50)}}
 async function drFiles(){const L=S.dok.filter(d=>d.date===drD&&d.lap!=='Tidak').sort((a,b)=>(a.time||'').localeCompare(b.time||''));const out=[];
-  for(let k=0;k<L.length;k++){const d=L[k];const u=(d.fid&&await idbGet(d.fid))||d.foto;if(!/^data:image/.test(u||''))continue;const b=await (await fetch(u)).blob();
+  for(let k=0;k<L.length;k++){const d=L[k];const g=gidOf(d.fotoUrl);let u=(d.fid&&await idbGet(d.fid))||(g&&await idbGet('u:'+g))||'';if(!u&&g&&dbOn()&&MCP){try{const r=await call('GAS','photos',{ids:[g]})||{};if(/^data:image/.test(r[g]||'')){u=r[g];idbPut('u:'+g,u)}}catch(e){}}u=u||d.foto;if(!/^data:image/.test(u||''))continue;const b=await (await fetch(u)).blob();
     out.push(new File([b],`${drD} ${(d.time||'').replace(':','.')} ${d.item||UMUM} (${k+1}).jpg`.replace(/[\\/:*?"<>|]/g,'-'),{type:b.type||'image/jpeg'}))}return {files:out,miss:L.length-out.length}}
 async function drSend(onlyText){const t=drText();let copied=false;try{await navigator.clipboard.writeText(t);copied=true}catch(e){}
   if(onlyText){$('drMsg').textContent=copied?'Teks daily report disalin — tinggal tempel ke WhatsApp.':t;return}
@@ -814,7 +827,7 @@ function renderDok(){const D=[...new Set(S.dok.map(d=>d.date).filter(Boolean))].
   $('dkD').innerHTML='<option value="">Semua</option>'+D.map(d=>`<option value="${esc(d)}" ${d===fD?'selected':''}>${fd(dn(d))}</option>`).join('');
   const IT=[UMUM,...S.work.map(w=>w.item)];$('dkI').innerHTML='<option value="">Semua</option>'+IT.map(x=>`<option ${x===fI?'selected':''}>${esc(x)}</option>`).join('');
   $('dkList').innerHTML=S.dok.map((d,i)=>({d,i})).filter(({d})=>(!fD||d.date===fD)&&(!fI||d.item===fI)).sort((a,b)=>((b.d.date||'')+(b.d.time||'')).localeCompare((a.d.date||'')+(a.d.time||''))).map(({d,i})=>`<button class="it" data-edit="dok" data-ix="${i}" style="display:block;text-align:left">
-    ${d.foto?`<img src="${esc(d.foto)}" alt="Dokumentasi">`:`<span class="ph0">${d.fotoUrl?'Foto di Drive ✓':'Belum ada foto'}</span>`}
+    ${phImg(d,'alt="Dokumentasi"')}
     <div class="t" style="margin-top:6px"><span>${fd(dn(d.date))} ${esc(d.time||'')}</span><span class="st ${d.fotoUrl?'Selesai':'On'}">${d.fotoUrl?'Di Drive':'Belum sinkron'}</span></div>
     <div class="s"><span>${esc(d.item||UMUM)}</span>${d.note?`<span>${esc(d.note)}</span>`:''}<span>${d.lap==='Tidak'?'Tidak masuk laporan':'📝 Masuk laporan'}</span></div></button>`).join('')||'<p class="muted">Belum ada foto dokumentasi.</p>'}
 $('dkD').onchange=renderDok;$('dkI').onchange=renderDok;
@@ -831,7 +844,7 @@ function openEd(kind,ix){const F=FORMS[kind],list=S[kind],o=ix==null?Object.assi
   $('dlgT').textContent=(ix==null?'Tambah ':'Ubah ')+F.t.toLowerCase();$('dlgDel').style.display=ix==null?'none':'';
   ed.ph={};ed.rm={};F.f.filter(f=>f[2]==='photo').forEach(f=>ed.ph[f[0]]=o[f[0]]||'');
   $('dlgF').innerHTML=F.f.map(f=>{const v=esc(o[f[0]]??(ix==null&&f[2]==='date'&&f[0]==='date'?ds(todayN()):''));
-    if(f[2]==='photo')return `<div class="pf" style="grid-column:1/-1"><span class="muted" style="font-size:14px">${f[1]}</span><div id="pv-${f[0]}">${o[f[0]]?`<img src="${esc(o[f[0]])}" alt="${f[1]}">`:(o[f[0]+'Url']&&/^https:\/\//.test(o[f[0]+'Url']))?`<p style="margin:0"><a href="${esc(o[f[0]+'Url'])}" target="_blank" rel="noopener">Foto tersimpan di Drive ↗</a></p>`:'<p class="muted" style="margin:0">Belum ada foto.</p>'}</div>
+    if(f[2]==='photo')return `<div class="pf" style="grid-column:1/-1"><span class="muted" style="font-size:14px">${f[1]}</span><div id="pv-${f[0]}">${(o[f[0]]||(kind==='dok'&&phSrc(o)))?`<img src="${esc(o[f[0]]||phSrc(o))}" alt="${f[1]}">`:(o[f[0]+'Url']&&/^https:\/\//.test(o[f[0]+'Url']))?`<p style="margin:0"><a href="${esc(o[f[0]+'Url'])}" target="_blank" rel="noopener">Foto tersimpan di Drive ↗</a></p>`:'<p class="muted" style="margin:0">Belum ada foto.</p>'}</div>
       <div class="row"><label class="pri" style="display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:10px;background:var(--or);color:#1b1206;font-weight:600;cursor:pointer">Ambil / pilih foto<input type="file" accept="image/${'*'}" capture="environment" data-ph="${f[0]}" style="display:none"></label><button type="button" data-phx="${f[0]}">Hapus foto</button></div></div>`;
     if(f[2]==='sel')return `<label>${f[1]}<select data-f="${f[0]}">${(typeof f[3]==='function'?f[3]():f[3]).map(x=>`<option ${x===o[f[0]]?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
     if(f[2]==='area')return `<label style="grid-column:1/-1">${f[1]}<textarea data-f="${f[0]}" rows="3">${v}</textarea></label>`;
