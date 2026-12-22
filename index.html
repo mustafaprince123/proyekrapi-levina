@@ -71,7 +71,7 @@ section{display:none}section.on{display:block}
 #loginOv{position:fixed;inset:0;z-index:9999;background:linear-gradient(160deg,#1f3a5f,#10223f);display:none;align-items:center;justify-content:center;padding:16px}#loginOv.on{display:flex}
 #loginOv .lbox{background:var(--card,#fff);color:var(--ink,#1b2330);border-radius:18px;padding:22px 20px;width:min(400px,100%);box-shadow:0 10px 40px #0005;display:flex;flex-direction:column;gap:8px}
 #loginOv .brand{color:var(--navy,#1f3a5f)}#loginOv label{display:flex;flex-direction:column;gap:4px;font-size:14px}html.lgon body{overflow:hidden}
-#hUser{cursor:pointer;border:0;font:inherit}main>section.ro .roBadge{background:#fff6e0;border:1px solid #f0c36d;color:#6b4a00;border-radius:10px;padding:6px 10px;font-size:13px;margin:0 0 10px}
+[hidden]{display:none!important}#hUser{cursor:pointer;border:0;font:inherit}main>section.ro .roBadge{background:#fff6e0;border:1px solid #f0c36d;color:#6b4a00;border-radius:10px;padding:6px 10px;font-size:13px;margin:0 0 10px}
 html[data-role=Procurement] #pengadaan [data-add],main>section.ro [data-add],main>section.ro #foNew,main>section.ro #boqAdd,main>section.ro #mtAdd{display:none!important}
 </style><style>
 .sigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:10px}
@@ -1758,7 +1758,7 @@ function lockRO(){lockQ=false;document.querySelectorAll('main>section').forEach(
         if(sec.id==='material'&&isRole('Electrical')&&(el.id==='boqAdd'||el.id==='boqFill'||el.hasAttribute('data-boqdel')||el.closest('[data-boq]')))off=true}
       if(el.disabled!==off)el.disabled=off});
     if(ME&&sec.id==='material'&&isRole('Electrical')){const t=$('mtT');if(t)[...t.options].forEach(o=>{o.disabled=o.value!=='Terpasang'&&o.text!=='Terpasang'});if(t&&t.value!=='Terpasang'){const o=[...t.options].find(o=>!o.disabled);if(o)t.value=o.value}}});
-  const ro=$('roNote');document.querySelectorAll('main>section.ro').forEach(s=>{if(!s.querySelector('.roBadge')){const b=document.createElement('p');b.className='roBadge muted';b.textContent='👁 Mode lihat saja untuk role '+(ME&&ME.role||'')+'.';s.prepend(b)}});
+  const ro=$('roNote');document.querySelectorAll('main>section.ro').forEach(s=>{if(!['ringkasan','kurva-s','semua','riwayat'].includes(s.id)&&!s.querySelector('.roBadge')){const b=document.createElement('p');b.className='roBadge muted';b.textContent='👁 Mode lihat saja untuk role '+(ME&&ME.role||'')+'.';s.prepend(b)}});
   document.querySelectorAll('main>section:not(.ro) .roBadge').forEach(b=>b.remove());if(ro)ro.remove()}
 new MutationObserver(()=>{if(!lockQ){lockQ=true;requestAnimationFrame(lockRO)}}).observe(document.querySelector('main'),{childList:true,subtree:true});
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(PERM[h]&&lvl(h)==='-')location.hash='ringkasan'});
@@ -1787,7 +1787,7 @@ async function ttdOffer(done){const d=$('sigDlg');if(!d)return;let w=$('sigSv');
   catch(e){w.innerHTML='<p class="muted" style="margin:0;font-size:13px">Tanda tangan tersimpan belum tersedia ('+esc(String(e&&e.message||e).slice(0,60))+'). Tanda tangan di kotak bawah ini.</p>'}}
 // ---------- dokumen proyek (Commissioning, BAST, Roof Inspection before/after) ----------
 const DOCK=[['comm','Commissioning','Form & hasil uji commissioning (PDF / foto / Excel)'],['bast','BAST','Berita acara serah terima yang sudah ditandatangani'],['roofB','Roof Inspection — Before','Kondisi atap sebelum pemasangan'],['roofA','Roof Inspection — After','Kondisi atap setelah pemasangan']];
-let DOCF={},DOCM={};
+let DOCF={},DOCM={},DOCP={};
 function renderDocs(){const el=$('dcBody');if(!el||!S)return;const I=S.info||{},F=I.docF||null,ed=lvl('dokumen')==='u';
   if(!dbOn()){el.innerHTML='<div class="card"><p class="muted" style="margin:0">Hubungkan proyek ke Google Drive dulu (menu Simpan & Sinkron) supaya folder dokumen bisa dibuat.</p></div>';return}
   if(!F){el.innerHTML='<div class="card"><p style="margin-top:0">Folder dokumen belum dibuat untuk proyek ini.</p>'+(ed?'<button type="button" class="pri" id="dcMk">Buat folder di Drive</button>':'<p class="muted">Minta role Project membuat folder dokumennya.</p>')+'<p class="muted" id="dcMsg"></p></div>';return}
@@ -1795,7 +1795,7 @@ function renderDocs(){const el=$('dcBody');if(!el||!S)return;const I=S.info||{},
     DOCK.map(([k,t,s])=>`<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">${t}</h3><span class="muted" style="font-size:13px">${s}</span></div>
       <div class="row" style="gap:6px">${ed?`<label class="btn pri" style="display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:10px;background:var(--or);color:#1b1206;font-weight:600;cursor:pointer">⬆ Upload<input type="file" multiple data-dcup="${k}" hidden ${/^roof/.test(k)?'accept="image/*"':''}></label>`:''}<a href="${esc(F[k+'Url']||'#')}" target="_blank" rel="noopener">Buka folder ↗</a></div></div>
       <p class="muted" id="dcM-${k}" style="margin:6px 0 0">${esc(DOCM[k]||'')}</p><div id="dcL-${k}">${docList(k)}</div></div>`).join('')}
-function docList(k){const L=DOCF[k];if(!L)return '<p class="muted" style="margin:6px 0 0;font-size:13px">Daftar file belum dimuat.</p>';if(!L.length)return '<p class="muted" style="margin:6px 0 0;font-size:13px">Belum ada file.</p>';
+function docList(k){const R=DOCF[k]||null,P=(DOCP[k]||[]).filter(f=>Date.now()-f.t<180000&&!(R||[]).some(x=>x.id===f.id||x.name===f.name)),L=R||P.length?[...P,...(R||[])]:null;if(!L)return '<p class="muted" style="margin:6px 0 0;font-size:13px">Daftar file belum dimuat.</p>';if(!L.length)return '<p class="muted" style="margin:6px 0 0;font-size:13px">Belum ada file.</p>';
   return L.map(f=>`<div class="li"><a href="${esc(f.url)}" target="_blank" rel="noopener">${/^image\//.test(f.mime)?'🖼':/pdf/.test(f.mime)?'📄':'📎'} ${esc(f.name)}</a><span class="muted" style="font-size:13px">${fdt(f.t)}${f.by?' · '+esc(f.by):''}</span></div>`).join('')}
 async function docLoad(){const F=S.info&&S.info.docF;if(!F||!dbOn()||!netOn())return;await Promise.all(DOCK.map(async([k])=>{try{DOCF[k]=await call(GD,'list_files',{folderId:F[k]})}catch(e){DOCF[k]=DOCF[k]||null}}));
   if(location.hash==='#dokumen')renderDocs()}
@@ -1808,9 +1808,10 @@ document.addEventListener('change',async e=>{const inp=e.target;if(!inp.dataset|
   for(const f of files){if(f.size>25e6){msg.textContent=f.name+' terlalu besar (maks 25 MB).';continue}msg.textContent='Mengunggah '+f.name+' ('+(ok+1)+'/'+files.length+')…';
     try{let data,mime=f.type||'application/octet-stream',name=f.name;
       if(/^roof/.test(k)&&/^image\//.test(mime)){data=await shrink(f,lab+' · '+(S.info.name||''));mime='image/jpeg';name=name.replace(/\.[a-z0-9]+$/i,'')+'.jpg'}else data=await readURL(f);
-      const p=await call(GD,'create_file',{title:fname(name),parentId:F[k],contentMimeType:mime,base64Content:String(data).split(',')[1],disableConversionToGoogleType:true});ok++}
+      const p=await call(GD,'create_file',{title:fname(name),parentId:F[k],contentMimeType:mime,base64Content:String(data).split(',')[1],disableConversionToGoogleType:true});ok++;
+      const x=(p&&p.id)?p:(p&&p.content)||{};DOCP[k]=DOCP[k]||[];DOCP[k].unshift({id:x.id||'',name:fname(name),url:x.viewUrl||(x.id?'https://drive.google.com/file/d/'+x.id+'/view':'#'),mime,t:Date.now(),by:ME&&ME.name||'',pend:1})}
     catch(err){msg.textContent='Gagal mengunggah '+f.name+': '+String(err&&err.message||err).slice(0,100)}}
-  if(ok){DOCM[k]=ok+' file terunggah ke folder '+lab+' · '+jam();msg.textContent=DOCM[k];await docLoad()}});
+  if(ok){DOCM[k]=ok+' file terunggah ke folder '+lab+' · '+jam();renderDocs();setTimeout(docLoad,4000)}});
 addEventListener('hashchange',()=>{if(location.hash==='#dokumen'&&S&&S.info&&S.info.docF&&!DOCF.comm)docLoad()});
 // ---------- kelola akun (role Project) ----------
 let AKUN=null;
@@ -1838,6 +1839,52 @@ addEventListener('hashchange',()=>{if(location.hash==='#akun')renderAkun(false)}
 meInit();
 if(!ME&&!window.__KLIEN)setTimeout(()=>showLogin('',false).then(()=>{if(location.hash==='#akun')renderAkun(true)}),0);
 setTimeout(()=>{roleApply();if(location.hash==='#akun')renderAkun(false);if(location.hash==='#dokumen')docLoad()},0);
+
+// ===== v38: lebih mudah dipakai — jadwal pengadaan, menu cepat sesuai role, unggah TTD dari aplikasi, daftar dokumen langsung muncul =====
+// ---------- menu cepat di Beranda mengikuti role ----------
+function qaApply(){document.querySelectorAll('#ringkasan .qa a[href^="#"]').forEach(a=>{a.hidden=lvl(a.getAttribute('href').slice(1))!=='u'});
+  const q=document.querySelector('#ringkasan .qa');if(q)q.hidden=![...q.querySelectorAll('a')].some(a=>!a.hidden);
+  const wr=$('wrCard');if(wr&&ME&&lvl('laporan')==='-')wr.hidden=true;const kl=$('klCard');if(kl)kl.hidden=!!ME&&ME.role!=='Project';
+  if(!canRp()){const k=$('kpis');if(k)[...k.children].forEach(c=>{if(/Nilai pekerjaan/.test(c.textContent))c.hidden=true})}}
+// ---------- jadwal pengadaan 7 hari ke depan (pengingat PO / DP / kedatangan) ----------
+function procDue(){const t=todayN(),H=7,out=[];(S.proc||[]).forEach((p,i)=>{const ps=dn(p.ps),pa=dn(p.pa);
+    if(!p.po&&ps!=null&&ps<=t+H)out.push({i,p,k:ps<t?'late':'soon',d:ps,t:ps<t?'PO terlambat '+(t-ps)+' hari (rencana '+fd(ps)+')':ps===t?'PO dijadwalkan hari ini':'PO dijadwalkan '+fd(ps)+' ('+(ps-t)+' hari lagi)'});
+    else if(p.po&&!p.os&&pa!=null&&pa<=t+H&&pa>=t)out.push({i,p,k:'soon',d:pa,t:'Rencana tiba di site '+(pa===t?'hari ini':fd(pa)+' ('+(pa-t)+' hari lagi)')+(p.rd?' · material ready':p.dp?' · sudah DP':' · belum DP')})});
+  return out.sort((a,b)=>a.d-b.d)}
+function procDueRender(){const el=$('attn');if(!el||!S||lvl('pengadaan')==='-')return;const L=procDue();let box=$('pdue');
+  if(!box){box=document.createElement('div');box.id='pdue';box.className='card';const q=document.querySelector('#ringkasan .qa');(q||el).after(box)}box.hidden=!L.length&&!isRole('Procurement');
+  box.innerHTML=`<h3 style="margin-top:0">⏰ Jadwal pengadaan 7 hari ke depan <span class="${L.some(x=>x.k==='late')?'red':'muted'}">(${L.length})</span></h3>`+
+    (L.length?L.slice(0,8).map(x=>`<button type="button" class="li" data-edit="proc" data-ix="${x.i}" style="width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 0;color:inherit;font:inherit;cursor:pointer;min-height:0"><span>${esc(x.p.item)}</span><span class="st ${x.k==='late'?'Terlambat':'Berjalan'}">${x.k==='late'?'!':'⏰'}</span><span class="muted" style="grid-column:1/-1;font-size:14px">${esc(x.t)}</span></button>`).join(''):'<p class="muted" style="margin:4px 0 10px">Tidak ada jadwal PO / kedatangan dalam 7 hari.</p>');
+  if(!canRp())[...el.querySelectorAll('.li')].forEach(r=>{if(/^Kas lapangan/.test(r.textContent))r.hidden=true})}
+// pengingat sekali sehari (notifikasi browser bila sudah diizinkan untuk peringatan keterlambatan)
+function procDueNotify(){try{if(!ME||!isRole('Project','Procurement')||typeof Notification==='undefined'||Notification.permission!=='granted')return;const L=procDue();if(!L.length)return;
+  const k='pr-pdue-'+S.id,d=ds(todayN());if(localStorage.getItem(k)===d)return;localStorage.setItem(k,d);
+  new Notification('Jadwal pengadaan · '+(S.info.name||'Proyek'),{body:L.slice(0,3).map(x=>x.p.item.split(' (')[0]+': '+x.t).join('\n'),tag:'pdue-'+S.id})}catch(e){}}
+// ---------- unggah gambar tanda tangan dari aplikasi ----------
+function sigFile(f){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=async()=>{try{const im=await loadImg(r.result),k=Math.min(1,600/im.width,240/im.height),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));const g=c.getContext('2d');g.drawImage(im,0,0,c.width,c.height);
+    const d=g.getImageData(0,0,c.width,c.height),a=d.data;for(let j=0;j<a.length;j+=4){const v=(a[j]+a[j+1]+a[j+2])/3;if(v>215)a[j+3]=0;else if(v>160)a[j+3]=Math.round(a[j+3]*(215-v)/55)}g.putImageData(d,0,0);res(c.toDataURL('image/png'))}catch(x){rej(x)}};r.readAsDataURL(f)})}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#sigUp');if(!b)return;const f=$('sigUpF');if(f)f.click()});
+document.addEventListener('change',async e=>{const t=e.target;if(t.id!=='sigUpF'||!t.files||!t.files[0])return;const m=$('sigUpM');const f=t.files[0];t.value='';
+  m.textContent='Memproses gambar…';try{const img=await sigFile(f);const nm=($('sigN').value||ME&&ME.name||'').trim();if(!nm){m.textContent='Isi nama penandatangan dulu.';return}
+    m.textContent='Menyimpan ke folder _Tanda Tangan…';const r=await call(GD,'ttd_save',{b64:img.split(',')[1],name:nm,role:ME&&!ME.legacy&&nm.toLowerCase()===String(ME.name||'').trim().toLowerCase()?ME.role:'TTD'});TTDL=null;
+    m.textContent='Tersimpan sebagai “'+(r&&r.name||nm)+'”. Lain kali tinggal pilih dari daftar.';if(window.__sigDone)window.__sigDone({img,name:nm,t:Date.now(),src:'file'})}
+  catch(err){m.textContent='Gagal: '+String(err&&err.message||err).slice(0,120)}});
+{const _to=ttdOffer;ttdOffer=async function(done){window.__sigDone=done;await _to(done);const w=$('sigSv');if(!w||!ME||ME.role==='Klien'||!dbOn()||!netOn())return;
+  if(!$('sigUp')){const d=document.createElement('div');d.className='row';d.style.cssText='gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap';
+    d.innerHTML='<button type="button" id="sigUp">📤 Unggah gambar TTD saya</button><input type="file" id="sigUpF" accept="image/*" hidden><span class="muted" id="sigUpM" style="font-size:13px">Foto / scan tanda tangan di kertas putih, latar putih dibuat transparan otomatis.</span>';w.appendChild(d)}}}
+// ---------- login: ingat username terakhir ----------
+{const _sl=showLogin;showLogin=function(why,c){const p=_sl(why,c);try{const u=localStorage.getItem('pr-lastu');const el=$('lgU');if(u&&el&&!el.value){el.value=u;setTimeout(()=>{const pp=$('lgP');if(pp)pp.focus()},80)}}catch(e){}return p}}
+{const _lr=loginReq;loginReq=function(u,pin){return _lr(u,pin).then(r=>{try{localStorage.setItem('pr-lastu',u)}catch(e){}return r})}}
+// ---------- menu bawah (HP) sesuai role ----------
+const BN={Project:['harian','dokumentasi','punch-list'],Electrical:['harian','dokumentasi','punch-list'],QC:['punch-list','commissioning','dokumentasi'],HSE:['harian','punch-list','dokumentasi'],Procurement:['pengadaan','kurva-s','riwayat'],Klien:['laporan','dokumentasi','berita-acara']};
+const BNL={harian:['📝','Harian'],dokumentasi:['📷','Foto'],'punch-list':['⚠️','Temuan'],commissioning:['🔌','Komisioning'],pengadaan:['📦','Pengadaan'],'kurva-s':['📈','Kurva S'],riwayat:['🕘','Riwayat'],laporan:['📊','Laporan'],'berita-acara':['✍','BA & TTD']};
+function bnApply(){const L=BN[ME&&ME.role]||BN.Project,A=[...document.querySelectorAll('#bnav a[data-t]')].slice(1);
+  A.forEach((a,i)=>{const t=L[i];if(!t||a.dataset.t===t)return;a.dataset.t=t;a.setAttribute('href','#'+t);a.innerHTML=`<span class="ic">${BNL[t][0]}</span><span>${BNL[t][1]}</span>`});
+  const h=(location.hash||'#ringkasan').slice(1);document.querySelectorAll('#bnav a[data-t]').forEach(a=>a.classList.toggle('on',a.dataset.t===h));const mb=$('bnMenu');if(mb)mb.classList.toggle('on',!['ringkasan',...L].includes(h))}
+addEventListener('hashchange',()=>setTimeout(()=>{try{bnApply()}catch(e){}},0));
+// ---------- terapkan setelah setiap render ----------
+{const _rb=renderAll;renderAll=function(){_rb.apply(this,arguments);try{qaApply();bnApply();procDueRender();procDueNotify()}catch(e){console.warn('v38',e)}}}
 
 renderAll();route();restoreDraft();
 (async()=>{let ch=0;for(const [L,df,uf] of [[S.punch,'before','beforeUrl'],[S.punch,'after','afterUrl'],[S.kas,'foto','fotoUrl'],[S.dok,'foto','fotoUrl']])for(const o of L)if(o[uf]&&/^data:/.test(o[df]||'')&&o[df].length>60000){o[df]=await thumb(o[df]);ch++}if(ch)save()})();
